@@ -32,6 +32,10 @@ func init() {
 	beego.Router("/v1/admin/usuarios/:id", &controllers.AuthController{}, "put:PutAdminUsuario")
 	beego.Router("/v1/admin/usuarios/:id/rol", &controllers.AuthController{}, "put:PutRolUsuario")
 	beego.Router("/v1/admin/usuarios/:id/estado", &controllers.AuthController{}, "put:PutEstadoUsuario")
+	beego.Router("/v1/admin/permisos", &controllers.AuthController{}, "get:GetPermisosAdmin")
+	beego.Router("/v1/admin/roles", &controllers.AuthController{}, "get:GetRolesAdmin;post:PostRolAdmin")
+	beego.Router("/v1/admin/roles/:id", &controllers.AuthController{}, "put:PutRolAdmin;delete:DeleteRolAdmin")
+	beego.Router("/v1/admin/roles/:id/permisos", &controllers.AuthController{}, "put:PutPermisosRolAdmin")
 
 	// Educacion (crud_educacion)
 	beego.Router("/v1/cursos", &controllers.EducacionController{}, "get:GetCursos")
@@ -62,6 +66,7 @@ func init() {
 	beego.Router("/v1/pqr/:id/respuesta", &controllers.SoporteController{}, "post:PostRespuestaPqr")
 	beego.Router("/v1/admin/pqr/:id/respuesta", &controllers.SoporteController{}, "post:PostRespuestaPqrAdmin")
 	beego.Router("/v1/admin/pqr", &controllers.SoporteController{}, "get:GetPqrAdmin")
+	beego.Router("/v1/admin/actividad", &controllers.SoporteController{}, "get:GetActividadAdmin")
 	beego.Router("/v1/admin/pqr/:id", &controllers.SoporteController{}, "delete:DeletePqrAdmin")
 
 	// Finanzas (crud_finanzas) - controladores en controllers/finanzas/

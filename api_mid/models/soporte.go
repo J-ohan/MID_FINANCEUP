@@ -92,3 +92,12 @@ type DatosRespuestaPqr struct {
 	Estado    string `json:"estado"`
 	Progreso  int    `json:"progreso"`
 }
+
+// Registro de actividad como lo devuelve el CRUD (con fecha)
+type ActividadLeida struct {
+	Id             int       `json:"Id"`
+	IdUsuario      *int      `json:"IdUsuario"`
+	TipoActividad  string    `json:"TipoActividad"`
+	Descripcion    string    `json:"Descripcion"`
+	FechaActividad time.Time `json:"FechaActividad"`
+}

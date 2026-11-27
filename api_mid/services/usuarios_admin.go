@@ -192,7 +192,7 @@ func CambiarRolUsuario(idAdmin int, idUsuario int, datos models.DatosAdminUsuari
 
 	var rolNuevo *models.Rol
 	for i := range roles {
-		if strings.EqualFold(roles[i].NombreRol, nombre) {
+		if roles[i].Activo && strings.EqualFold(roles[i].NombreRol, nombre) {
 			rolNuevo = &roles[i]
 		}
 	}

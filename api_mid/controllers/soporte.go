@@ -148,3 +148,15 @@ func (c *SoporteController) DeletePqrAdmin() {
 
 	helpers.Responder(&c.Controller, http.StatusOK, resultado)
 }
+
+// GET /v1/admin/actividad  (registro_actividad + auditoria_login, lo mas reciente primero)
+func (c *SoporteController) GetActividadAdmin() {
+
+	resultado, err := services.ActividadAdmin()
+	if err != nil {
+		helpers.ResponderError(&c.Controller, err)
+		return
+	}
+
+	helpers.Responder(&c.Controller, http.StatusOK, resultado)
+}

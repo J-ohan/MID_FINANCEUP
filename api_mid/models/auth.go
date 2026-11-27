@@ -68,8 +68,27 @@ type CuentaSocial struct {
 }
 
 type Rol struct {
-	Id        int    `json:"Id"`
-	NombreRol string `json:"NombreRol"`
+	Id          int    `json:"Id"`
+	NombreRol   string `json:"NombreRol"`
+	Descripcion string `json:"Descripcion"`
+	Activo      bool   `json:"Activo"`
+}
+
+type Permiso struct {
+	Id           int    `json:"Id"`
+	Modulo       string `json:"Modulo"`
+	NombreModulo string `json:"NombreModulo"`
+	Accion       string `json:"Accion"`
+	Etiqueta     string `json:"Etiqueta"`
+	Orden        int    `json:"Orden"`
+	Activo       bool   `json:"Activo"`
+}
+
+type RolPermiso struct {
+	Id        int  `json:"Id"`
+	IdRol     *Ref `json:"IdRol"`
+	IdPermiso *Ref `json:"IdPermiso"`
+	Activo    bool `json:"Activo"`
 }
 
 type UsuarioRol struct {
@@ -188,4 +207,25 @@ type DatosAdminUsuario struct {
 type DatosPolitica struct {
 	AceptaTerminos  bool   `json:"acepta_terminos"`
 	VersionPolitica string `json:"version_politica"`
+}
+
+// Evento de auditoria_login como lo devuelve el CRUD (con fecha)
+type AuditoriaLoginLeida struct {
+	Id           int       `json:"Id"`
+	IdUsuario    *Ref      `json:"IdUsuario"`
+	TipoEvento   string    `json:"TipoEvento"`
+	IpAddress    string    `json:"IpAddress"`
+	EstadoEvento string    `json:"EstadoEvento"`
+	FechaEvento  time.Time `json:"FechaEvento"`
+}
+
+// Lo que manda la pagina al crear o editar un rol
+type DatosRol struct {
+	Nombre      string `json:"nombre"`
+	Descripcion string `json:"descripcion"`
+}
+
+// Lo que manda la pagina al guardar los permisos de un rol: ["usuarios.ver", ...]
+type DatosPermisosRol struct {
+	Permisos []string `json:"permisos"`
 }
