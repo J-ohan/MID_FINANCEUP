@@ -97,8 +97,15 @@ func ListarUsuariosAdmin() ([]map[string]interface{}, error) {
 }
 
 // CrearUsuarioAdmin crea una cuenta desde el panel con las mismas reglas del registro.
-// Nace con rol Usuario; si el admin eligio "admin", se le cambia despues.
+// Nace con rol Usuario; si el admin eligio otro rol, se le cambia despues.
 func CrearUsuarioAdmin(idAdmin int, datos models.DatosUsuarioAdmin) (map[string]interface{}, error) {
+
+	// El rol se revisa antes, para no dejar una cuenta creada con un rol que no existe
+	if !EsRolUsuario(datos.Rol) {
+		if _, err := rolActivo(datos.Rol); err != nil {
+			return nil, err
+		}
+	}
 
 	usuario, err := crearCuenta(models.DatosRegistro{
 		Nombre:     datos.Nombre,
@@ -112,18 +119,46 @@ func CrearUsuarioAdmin(idAdmin int, datos models.DatosUsuarioAdmin) (map[string]
 		return nil, err
 	}
 
-	rol := "user"
-	if strings.EqualFold(strings.TrimSpace(datos.Rol), "admin") {
-		if _, err := CambiarRolUsuario(idAdmin, usuario.Id, models.DatosAdminUsuario{Rol: "admin"}); err != nil {
+	rol := "Usuario"
+	if !EsRolUsuario(datos.Rol) {
+		cambio, err := CambiarRolUsuario(idAdmin, usuario.Id, models.DatosAdminUsuario{Rol: datos.Rol})
+		if err != nil {
 			return nil, err
 		}
-		rol = "admin"
+		rol = cambio["roles"].([]string)[0]
 	}
 
 	RegistrarActividad(usuario.Id, "CREACION_ADMIN",
 		fmt.Sprintf("Cuenta creada por el administrador con id %d", idAdmin), "auth.usuario")
 
-	return map[string]interface{}{"mensaje": "Usuario creado", "id_usuario": usuario.Id, "rol": rol}, nil
+	return map[string]interface{}{
+		"mensaje":    "Usuario creado",
+		"id_usuario": usuario.Id,
+		"rol":        rolPrincipal([]string{rol}),
+		"roles":      []string{rol},
+	}, nil
+}
+
+// EsRolUsuario dice si el rol pedido es el normal (vacio, "user" o "Usuario").
+func EsRolUsuario(rol string) bool {
+	rol = strings.TrimSpace(rol)
+	return rol == "" || strings.EqualFold(rol, "user") || strings.EqualFold(rol, "Usuario")
+}
+
+// ProtegerAdministrador no deja que alguien sin rol Administrador cambie
+// la cuenta de un Administrador (con usuarios.editar o usuarios.bloquear).
+func ProtegerAdministrador(idUsuario int) error {
+
+	roles, err := rolesDelUsuario(idUsuario)
+	if err != nil {
+		return err
+	}
+
+	if rolPrincipal(roles) == "admin" {
+		return helpers.NuevoError(http.StatusForbidden, "Solo un Administrador puede cambiar la cuenta de otro Administrador")
+	}
+
+	return nil
 }
 
 // EditarUsuarioAdmin cambia los datos personales de otra cuenta.
@@ -164,14 +199,10 @@ func EditarUsuarioAdmin(idAdmin int, idUsuario int, datos models.DatosUsuarioAdm
 	return map[string]interface{}{"mensaje": "Usuario actualizado", "id_usuario": idUsuario}, nil
 }
 
-// CambiarRolUsuario le deja al usuario un solo rol activo: el que eligio el admin.
-func CambiarRolUsuario(idAdmin int, idUsuario int, datos models.DatosAdminUsuario) (map[string]interface{}, error) {
+// rolActivo busca un rol activo por su nombre ("admin" y "user" tambien sirven).
+func rolActivo(nombre string) (*models.Rol, error) {
 
-	if idUsuario == idAdmin {
-		return nil, helpers.NuevoError(http.StatusBadRequest, "No puedes cambiar tu propio rol")
-	}
-
-	nombre := strings.TrimSpace(datos.Rol)
+	nombre = strings.TrimSpace(nombre)
 	if equivalente, existe := nombresDeRol[strings.ToLower(nombre)]; existe {
 		nombre = equivalente
 	}
@@ -180,25 +211,35 @@ func CambiarRolUsuario(idAdmin int, idUsuario int, datos models.DatosAdminUsuari
 		return nil, helpers.NuevoError(http.StatusBadRequest, "El rol es obligatorio")
 	}
 
-	if _, err := BuscarUsuario(idUsuario); err != nil {
-		return nil, err
-	}
-
-	// 1. El rol debe existir en la base
 	roles, err := todosLosRoles()
 	if err != nil {
 		return nil, err
 	}
 
-	var rolNuevo *models.Rol
 	for i := range roles {
 		if roles[i].Activo && strings.EqualFold(roles[i].NombreRol, nombre) {
-			rolNuevo = &roles[i]
+			return &roles[i], nil
 		}
 	}
 
-	if rolNuevo == nil {
-		return nil, helpers.NuevoError(http.StatusBadRequest, "Ese rol no existe")
+	return nil, helpers.NuevoError(http.StatusBadRequest, "Ese rol no existe")
+}
+
+// CambiarRolUsuario le deja al usuario un solo rol activo: el que eligio el admin.
+func CambiarRolUsuario(idAdmin int, idUsuario int, datos models.DatosAdminUsuario) (map[string]interface{}, error) {
+
+	if idUsuario == idAdmin {
+		return nil, helpers.NuevoError(http.StatusBadRequest, "No puedes cambiar tu propio rol")
+	}
+
+	if _, err := BuscarUsuario(idUsuario); err != nil {
+		return nil, err
+	}
+
+	// 1. El rol debe existir en la base
+	rolNuevo, err := rolActivo(datos.Rol)
+	if err != nil {
+		return nil, err
 	}
 
 	// 2. Asignaciones que ya tiene (activas e inactivas)

@@ -444,7 +444,12 @@ func sesionIniciada(usuario models.Usuario) (map[string]interface{}, error) {
 
 	rol := rolPrincipal(roles)
 
-	token, err := helpers.CrearToken(usuario.Id, rol)
+	permisos, err := permisosDelUsuario(usuario.Id)
+	if err != nil {
+		return nil, err
+	}
+
+	token, err := helpers.CrearToken(usuario.Id, rol, permisos)
 	if err != nil {
 		return nil, err
 	}
@@ -461,7 +466,10 @@ func sesionIniciada(usuario models.Usuario) (map[string]interface{}, error) {
 		"apellido":   usuario.Apellido,
 		"email":      usuario.Email,
 		"rol":        rol,
-		"estado":     usuario.Estado,
+		"roles":      roles,
+		// Permisos del panel; si tiene alguno, la pagina le muestra las secciones que le tocan
+		"permisos": permisos,
+		"estado":   usuario.Estado,
 		// El usuario normal debe aceptar la politica vigente antes de usar la app; el admin no
 		"debe_aceptar_politica": rol != "admin" && usuario.VersionPolitica != VersionPoliticaVigente,
 	}, nil
@@ -1014,6 +1022,15 @@ func CerrarSesion(token helpers.DatosToken, ip string, navegador string) map[str
 	auditar(token.IdUsuario, "logout", true, ip, navegador)
 
 	return map[string]interface{}{"mensaje": "Sesion cerrada"}
+}
+
+// CerrarTodasLasSesiones anula todos los tokens del usuario, tambien el de esta pagina.
+func CerrarTodasLasSesiones(token helpers.DatosToken, ip string, navegador string) map[string]interface{} {
+
+	helpers.CerrarSesionesDeUsuario(token.IdUsuario)
+	auditar(token.IdUsuario, "logout", true, ip, navegador)
+
+	return map[string]interface{}{"mensaje": "Se cerraron todas las sesiones"}
 }
 
 // VersionPoliticaVigente es la version de la politica de datos publicada en la pagina.

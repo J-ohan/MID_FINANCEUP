@@ -290,10 +290,76 @@ func GuardarPermisosRol(idAdmin int, idRol int, datos models.DatosPermisosRol) (
 		}
 	}
 
+	// Quienes tienen este rol traen los permisos viejos en su token: deben entrar de nuevo
+	cerrarSesionesDelRol(idRol)
+
 	RegistrarActividad(idAdmin, "PERMISOS_ROL",
 		fmt.Sprintf("Rol %s: %d de %d permisos, por el administrador con id %d", rol.NombreRol, len(quiere), len(permisos), idAdmin), "auth.rol_permiso")
 
-	return map[string]interface{}{"mensaje": "Permisos guardados", "id": idRol, "permisos": len(quiere)}, nil
+	return map[string]interface{}{
+		"mensaje":  "Permisos guardados. Quienes tienen este rol deben iniciar sesion de nuevo.",
+		"id":       idRol,
+		"permisos": len(quiere),
+	}, nil
+}
+
+// cerrarSesionesDelRol cierra las sesiones abiertas de los usuarios que tienen ese rol.
+func cerrarSesionesDelRol(idRol int) {
+
+	var asignaciones []models.UsuarioRol
+	helpers.ConsultarLista(fmt.Sprintf("%s/usuario_rol?query=id_rol:%d,activo:true&limit=10000", helpers.UrlCrudAuth, idRol), &asignaciones)
+
+	for _, asignacion := range asignaciones {
+		if asignacion.IdUsuario != nil {
+			helpers.CerrarSesionesDeUsuario(asignacion.IdUsuario.Id)
+		}
+	}
+}
+
+// permisosDelUsuario junta los permisos de todos sus roles ("usuarios.ver", ...).
+// Van dentro del token, asi el filtro no consulta la base en cada peticion.
+func permisosDelUsuario(idUsuario int) ([]string, error) {
+
+	var asignaciones []models.UsuarioRol
+	if err := helpers.ConsultarLista(fmt.Sprintf("%s/usuario_rol?query=id_usuario:%d,activo:true&limit=100", helpers.UrlCrudAuth, idUsuario), &asignaciones); err != nil {
+		return nil, err
+	}
+
+	catalogo, err := todosLosPermisos()
+	if err != nil {
+		return nil, err
+	}
+	clavePorId := map[int]string{}
+	for _, p := range catalogo {
+		clavePorId[p.Id] = clavePermiso(p)
+	}
+
+	permisos := []string{}
+	yaEsta := map[string]bool{}
+
+	for _, asignacion := range asignaciones {
+		if asignacion.IdRol == nil {
+			continue
+		}
+
+		var delRol []models.RolPermiso
+		if err := helpers.ConsultarLista(fmt.Sprintf("%s/rol_permiso?query=id_rol:%d,activo:true&limit=1000", helpers.UrlCrudAuth, asignacion.IdRol.Id), &delRol); err != nil {
+			return nil, err
+		}
+
+		for _, rp := range delRol {
+			if rp.IdPermiso == nil {
+				continue
+			}
+			clave := clavePorId[rp.IdPermiso.Id]
+			if clave != "" && !yaEsta[clave] {
+				yaEsta[clave] = true
+				permisos = append(permisos, clave)
+			}
+		}
+	}
+
+	return permisos, nil
 }
 
 // quitarPermisos desactiva todos los permisos de un rol.

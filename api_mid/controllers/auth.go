@@ -202,6 +202,20 @@ func (c *AuthController) PostLogout() {
 	helpers.Responder(&c.Controller, http.StatusOK, resultado)
 }
 
+// POST /v1/logout/todas  (con token: cierra la sesion en todos los navegadores)
+func (c *AuthController) PostLogoutTodas() {
+
+	token, ok := helpers.TokenDeLaSesion(&c.Controller)
+	if !ok {
+		helpers.ResponderError(&c.Controller, helpers.NuevoError(http.StatusUnauthorized, "No hay una sesion activa"))
+		return
+	}
+
+	resultado := services.CerrarTodasLasSesiones(token, c.Ctx.Input.IP(), c.Ctx.Input.UserAgent())
+
+	helpers.Responder(&c.Controller, http.StatusOK, resultado)
+}
+
 // POST /v1/login/social  (body: {"proveedor": "google", "id_token": "..."})
 func (c *AuthController) PostLoginSocial() {
 

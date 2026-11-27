@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"path"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -14,12 +15,14 @@ import (
 
 // ============================================================
 // FILTRO DE AUTENTICACION
-// Corre ANTES de cada ruta (se activa en main.go). Hace 3 cosas:
+// Corre ANTES de cada ruta (se activa en main.go). Hace 4 cosas:
 //   1. Deja pasar sin token las rutas publicas (login, registro...).
 //   2. En las demas exige "Authorization: Bearer <token>" (si no, 401).
 //   3. Revisa que el usuario solo pida SUS datos: si el id de la URL,
 //      el ?usuario= o el "id_usuario" del body no es el suyo, responde 403.
 //      El rol "admin" puede ver los datos de todos.
+//   4. En /v1/admin/* deja entrar al Administrador y, a los demas, solo
+//      si su rol tiene el permiso de esa ruta (permisosDelPanel).
 // ============================================================
 
 // Rutas que no necesitan token ("METODO /ruta").
@@ -42,6 +45,50 @@ var catalogoPublico = regexp.MustCompile(`^/v1/(cursos|ofertas)(/\d+)?$`)
 var rutasConIdUsuario = []*regexp.Regexp{
 	regexp.MustCompile(`^/v1/(perfil|dashboard|resumen-financiero|progreso-educativo)/(\d+)(/|$)`),
 	regexp.MustCompile(`^/v1/(movimientos|metas|inversiones|solicitud-credito|pqr)/usuario/(\d+)(/|$)`),
+}
+
+// rutaDelPanel une un metodo y una ruta de /v1/admin con el permiso que pide.
+type rutaDelPanel struct {
+	metodo  string
+	ruta    *regexp.Regexp
+	permiso string
+}
+
+// Permiso que pide cada ruta del panel (los mismos de la tabla auth.permiso).
+// Las que no estan aqui son solo del Administrador: roles y permisos,
+// y cambiar el rol de un usuario (si no, alguien podria darse mas permisos).
+var permisosDelPanel = []rutaDelPanel{
+	{"GET", regexp.MustCompile(`^/v1/admin/usuarios$`), "usuarios.ver"},
+	{"POST", regexp.MustCompile(`^/v1/admin/usuarios$`), "usuarios.crear"},
+	{"PUT", regexp.MustCompile(`^/v1/admin/usuarios/\d+$`), "usuarios.editar"},
+	{"PUT", regexp.MustCompile(`^/v1/admin/usuarios/\d+/estado$`), "usuarios.bloquear"},
+	{"GET", regexp.MustCompile(`^/v1/admin/(finanzas|libro-mayor)$`), "finanzas.ver"},
+	{"POST", regexp.MustCompile(`^/v1/admin/cursos$`), "cursos.crear"},
+	{"PUT", regexp.MustCompile(`^/v1/admin/cursos/\d+$`), "cursos.editar"},
+	{"DELETE", regexp.MustCompile(`^/v1/admin/cursos/\d+$`), "cursos.eliminar"},
+	{"GET", regexp.MustCompile(`^/v1/admin/pqr$`), "pqr.ver"},
+	{"POST", regexp.MustCompile(`^/v1/admin/pqr/\d+/respuesta$`), "pqr.responder"},
+	{"DELETE", regexp.MustCompile(`^/v1/admin/pqr/\d+$`), "pqr.cerrar"},
+	{"GET", regexp.MustCompile(`^/v1/admin/(aliados|solicitudes-credito)$`), "alianzas.ver"},
+	{"POST", regexp.MustCompile(`^/v1/admin/ofertas$`), "alianzas.crear"},
+	{"PUT", regexp.MustCompile(`^/v1/admin/ofertas/\d+$`), "alianzas.editar"},
+	{"DELETE", regexp.MustCompile(`^/v1/admin/ofertas/\d+$`), "alianzas.editar"},
+	{"GET", regexp.MustCompile(`^/v1/admin/actividad$`), "reportes.ver"},
+}
+
+// PermisoDeLaRuta dice que permiso pide una ruta del panel ("" si es solo del Administrador).
+func PermisoDeLaRuta(metodo string, ruta string) string {
+	for _, r := range permisosDelPanel {
+		if r.metodo == metodo && r.ruta.MatchString(ruta) {
+			return r.permiso
+		}
+	}
+	return ""
+}
+
+// Tiene dice si el token trae ese permiso. Un permiso vacio nunca se tiene.
+func (d DatosToken) Tiene(permiso string) bool {
+	return permiso != "" && slices.Contains(d.Permisos, permiso)
 }
 
 // FiltroAutenticacion revisa el token y los permisos antes de cada ruta.
@@ -76,8 +123,11 @@ func FiltroAutenticacion(ctx *context.Context) {
 	// Para que los controladores sepan quien es
 	ctx.Input.SetData("token", datos)
 
-	if strings.HasPrefix(ruta, "/v1/admin/") && datos.Rol != "admin" {
-		responderFiltro(ctx, NuevoError(http.StatusForbidden, "Solo un administrador puede ver esta informacion"))
+	// Rutas del panel: el Administrador entra a todas; los demas solo si su rol tiene el permiso
+	if strings.HasPrefix(ruta, "/v1/admin/") {
+		if datos.Rol != "admin" && !datos.Tiene(PermisoDeLaRuta(metodo, ruta)) {
+			responderFiltro(ctx, NuevoError(http.StatusForbidden, "Tu rol no tiene permiso para esta accion"))
+		}
 		return
 	}
 

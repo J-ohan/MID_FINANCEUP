@@ -102,6 +102,9 @@ package controllers
 //       "debe_aceptar_politica": false
 //     }
 //   "rol" es "admin" si el usuario tiene el rol Administrador; si no, "user".
+//   "roles" son los nombres de sus roles y "permisos" los del panel que le dan
+//   ("usuarios.ver", "pqr.responder"...). Van dentro del token: si un admin le
+//   cambia el rol o los permisos del rol, debe iniciar sesion de nuevo.
 //   "debe_aceptar_politica" es true si un usuario normal todavia no acepto la
 //   version vigente (cuenta creada por el admin, con Google o politica nueva):
 //   la pagina le muestra la politica y llama al PASO 4b antes de dejarlo seguir.
@@ -154,6 +157,10 @@ package controllers
 //   POST /v1/logout   (con token, sin body)
 //   Respuesta 200:
 //     { "mensaje": "Sesion cerrada" }
+//
+//   POST /v1/logout/todas   (con token, sin body: cierra la sesion en todos los navegadores)
+//   Respuesta 200:
+//     { "mensaje": "Se cerraron todas las sesiones" }
 //
 // ----------------------------------------------------------------------------
 // D. RECUPERAR LA CONTRASENA (sin token)
@@ -234,7 +241,8 @@ package controllers
 //   401  "La sesion no es valida" (sin token, vencido, despues del logout
 //        o despues de que un admin le cambio el rol o el estado)
 //   403  "No puedes ver ni cambiar datos de otro usuario"
-//   403  "Solo un administrador puede ver esta informacion"
+//   403  "Tu rol no tiene permiso para esta accion" (rutas /v1/admin/*)
+//   403  "Solo un Administrador puede cambiar la cuenta de otro Administrador"
 //   403  "Tu cuenta esta suspendida..." / "...inactiva..." (al iniciar sesion)
 //   404  "El usuario no existe"
 //   409  "Ya existe un usuario con ese correo" / "El usuario ya esta suspendido"
