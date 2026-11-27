@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/mail"
 	"net/url"
+	"os"
 	"strings"
 	"time"
 	"unicode"
@@ -28,6 +29,13 @@ const (
 	intentosAntesDeBloquear = 5
 	minutosDeBloqueo        = 15
 )
+
+// loginConCodigo dice si el login pide el codigo de 6 numeros al correo.
+// Esta apagado mientras FinanceUp no tenga su propio correo de Gmail.
+// Para prenderlo: LOGIN_CON_CODIGO=true en el archivo .env del MID.
+func loginConCodigo() bool {
+	return os.Getenv("LOGIN_CON_CODIGO") == "true"
+}
 
 // ------------------------------------------------------------
 // Apoyo: usuarios, roles y validaciones
@@ -666,6 +674,7 @@ func crearCuenta(datos models.DatosRegistro) (models.Usuario, error) {
 
 // IniciarSesion (paso 1): valida correo y clave y envia el codigo al correo.
 // El administrador no necesita codigo: con la clave correcta recibe la sesion.
+// Con LOGIN_CON_CODIGO apagado, nadie lo necesita.
 // Bloquea 15 minutos tras 5 intentos fallidos (tambien al admin).
 func IniciarSesion(datos models.DatosLogin) (map[string]interface{}, error) {
 
@@ -719,12 +728,13 @@ func IniciarSesion(datos models.DatosLogin) (map[string]interface{}, error) {
 		return nil, err
 	}
 
-	// El administrador entra directo, sin codigo al correo
+	// Entra directo, sin codigo al correo: el administrador siempre,
+	// y todos mientras el codigo este apagado (LOGIN_CON_CODIGO)
 	roles, err := rolesDelUsuario(usuario.Id)
 	if err != nil {
 		return nil, err
 	}
-	if rolPrincipal(roles) == "admin" {
+	if rolPrincipal(roles) == "admin" || !loginConCodigo() {
 		sesion, err := sesionIniciada(usuario)
 		if err != nil {
 			return nil, err
