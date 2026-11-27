@@ -50,6 +50,31 @@ func buscarEstado(nombre string) (models.EstadoPqr, bool) {
 	return estados[0], true
 }
 
+// PreguntasFrecuentes devuelve las preguntas activas, en el orden de la base.
+// Las usan el centro de ayuda y la linea de ayuda (no necesitan sesion).
+func PreguntasFrecuentes() ([]map[string]interface{}, error) {
+
+	var preguntas []models.PreguntaFrecuente
+
+	url := helpers.UrlCrudSoporte + "/pregunta_frecuente?query=activo:true&sortby=orden&order=asc&limit=1000"
+	if err := helpers.ConsultarLista(url, &preguntas); err != nil {
+		return nil, err
+	}
+
+	lista := []map[string]interface{}{}
+	for _, p := range preguntas {
+		lista = append(lista, map[string]interface{}{
+			"id":         p.Id,
+			"categoria":  p.Categoria,
+			"pregunta":   p.Pregunta,
+			"respuesta":  p.Respuesta,
+			"lecturaMin": p.LecturaMinutos,
+		})
+	}
+
+	return lista, nil
+}
+
 func RadicarPqr(datos models.DatosPqr) (map[string]interface{}, error) {
 
 	// 1. Validar

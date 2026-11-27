@@ -14,6 +14,18 @@ type SoporteController struct {
 	beego.Controller
 }
 
+// GET /v1/preguntas-frecuentes (publica)
+func (c *SoporteController) GetPreguntasFrecuentes() {
+
+	resultado, err := services.PreguntasFrecuentes()
+	if err != nil {
+		helpers.ResponderError(&c.Controller, err)
+		return
+	}
+
+	helpers.Responder(&c.Controller, http.StatusOK, resultado)
+}
+
 func (c *SoporteController) PostPqr() {
 
 	var datos models.DatosPqr

@@ -55,6 +55,7 @@ func init() {
 	beego.Router("/v1/admin/solicitudes-credito", &controllers.NegocioController{}, "get:GetSolicitudesAdmin")
 
 	// PQR (crud_soporte)
+	beego.Router("/v1/preguntas-frecuentes", &controllers.SoporteController{}, "get:GetPreguntasFrecuentes")
 	beego.Router("/v1/pqr", &controllers.SoporteController{}, "post:PostPqr")
 	beego.Router("/v1/pqr/usuario/:id", &controllers.SoporteController{}, "get:GetPqrUsuario")
 	beego.Router("/v1/pqr/radicado/:radicado", &controllers.SoporteController{}, "get:GetPqr")

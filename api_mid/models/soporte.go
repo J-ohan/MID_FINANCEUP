@@ -11,6 +11,14 @@ type EstadoPqr struct {
 	Nombre string `json:"Nombre"`
 }
 
+type PreguntaFrecuente struct {
+	Id             int    `json:"Id"`
+	Categoria      string `json:"Categoria"`
+	Pregunta       string `json:"Pregunta"`
+	Respuesta      string `json:"Respuesta"`
+	LecturaMinutos int    `json:"LecturaMinutos"`
+}
+
 type Pqr struct {
 	Id                int       `json:"Id"`
 	IdUsuario         int       `json:"IdUsuario"`

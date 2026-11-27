@@ -32,6 +32,7 @@ var rutasPublicas = map[string]bool{
 	"POST /v1/login/social":         true,
 	"POST /v1/recuperar-contrasena": true,
 	"PUT /v1/recuperar-contrasena":  true,
+	"GET /v1/preguntas-frecuentes":  true,
 }
 
 // Catalogos publicos (solo lectura). Con ?usuario= si piden token.
