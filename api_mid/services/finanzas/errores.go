@@ -60,13 +60,37 @@ func errNoSeImporto(concepto string) error {
 
 // Metas
 var (
-	errIdMeta      = helpers.NuevoError(http.StatusBadRequest, "El id de la meta debe ser mayor a 0")
-	errValorAbono  = helpers.NuevoError(http.StatusBadRequest, "El valor del abono debe ser mayor a 0")
-	errMetaBorrada = helpers.NuevoError(http.StatusNotFound, mensajeMetaNoExiste)
+	errIdMeta     = helpers.NuevoError(http.StatusBadRequest, "El id de la meta debe ser mayor a 0")
+	errValorAbono = helpers.NuevoError(http.StatusBadRequest, "El valor del abono debe ser mayor a 0")
+)
+
+// Datos de una meta nueva o editada
+var (
+	errNombreMeta   = helpers.NuevoError(http.StatusBadRequest, "El nombre de la meta es obligatorio (maximo 120 caracteres)")
+	errObjetivoMeta = helpers.NuevoError(http.StatusBadRequest, "El objetivo de la meta debe ser mayor a 0")
+	errActualMeta   = helpers.NuevoError(http.StatusBadRequest, "Lo ahorrado no puede ser negativo")
+	errIconoOColor  = helpers.NuevoError(http.StatusBadRequest, "El icono (maximo 50 caracteres) o el color (maximo 20) es muy largo")
+	errFechaLimite  = helpers.NuevoError(http.StatusBadRequest, "La fecha limite debe ser AAAA-MM-DD")
 )
 
 // mensajeMetaNoExiste se usa con helpers.ConsultarUno, que arma el 404.
 const mensajeMetaNoExiste = "La meta no existe"
+
+// Datos de una inversion nueva o editada
+var (
+	errNombreInversion = helpers.NuevoError(http.StatusBadRequest, "El nombre de la inversion es obligatorio (maximo 120 caracteres)")
+	errMontoInversion  = helpers.NuevoError(http.StatusBadRequest, "El monto de la inversion debe ser mayor a 0")
+	errDuracionLarga   = helpers.NuevoError(http.StatusBadRequest, "La duracion no puede tener mas de 30 caracteres")
+	errRiesgo          = helpers.NuevoError(http.StatusBadRequest, "El riesgo debe ser Bajo, Medio o Alto")
+)
+
+// Editar o borrar un registro (movimiento, meta o inversion)
+var errIdRegistro = helpers.NuevoError(http.StatusBadRequest, "El id debe ser mayor a 0")
+
+const (
+	mensajeMovimientoNoExiste = "El movimiento no existe"
+	mensajeInversionNoExiste  = "La inversion no existe"
+)
 
 // Avisos: no detienen la respuesta, solo le cuentan a la pagina que
 // una parte no se pudo cargar (por ejemplo, la grafica de inversiones).
