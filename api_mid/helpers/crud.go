@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"io"
+	"log"
 	"net/http"
 )
 
@@ -74,7 +75,9 @@ func Crear(url string, datos interface{}, respuesta interface{}) error {
 	body, _ := io.ReadAll(response.Body)
 
 	if response.StatusCode != http.StatusCreated {
-		return NuevoError(http.StatusBadRequest, "No se pudo guardar: "+string(body))
+		// El detalle del CRUD queda en la consola del MID, no se le muestra al usuario
+		log.Println("CRUD no guardo", url, string(body))
+		return NuevoError(http.StatusBadRequest, "No se pudo guardar el registro")
 	}
 
 	if respuesta != nil {
@@ -87,6 +90,7 @@ func Crear(url string, datos interface{}, respuesta interface{}) error {
 // Actualizar reemplaza un registro (PUT /v1/tabla/5).
 // OJO: el PUT del CRUD reemplaza TODO el registro, por eso
 // siempre se manda el registro completo.
+// El CRUD siempre responde 200: si guardo manda "OK" y si no, el texto del error.
 func Actualizar(url string, datos interface{}) error {
 
 	jsonDatos, _ := json.Marshal(datos)
@@ -101,7 +105,17 @@ func Actualizar(url string, datos interface{}) error {
 		return NuevoError(http.StatusBadGateway, "No fue posible comunicarse con un CRUD: "+url)
 	}
 
-	response.Body.Close()
+	defer response.Body.Close()
+
+	body, _ := io.ReadAll(response.Body)
+
+	var texto string
+	json.Unmarshal(body, &texto)
+
+	if texto != "OK" {
+		log.Println("CRUD no actualizo", url, string(body))
+		return NuevoError(http.StatusBadRequest, "No se pudo actualizar el registro")
+	}
 
 	return nil
 }

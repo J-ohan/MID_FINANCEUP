@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/mail"
 	"net/url"
+	"os"
 	"strings"
 	"time"
 	"unicode"
@@ -28,6 +29,31 @@ const (
 	intentosAntesDeBloquear = 5
 	minutosDeBloqueo        = 15
 )
+
+// codigosPorCorreo dice si se pide el codigo de 6 numeros al correo al
+// crear la cuenta, iniciar sesion y cambiar la contrasena.
+// Para prenderlo: CODIGOS_POR_CORREO=true en el archivo .env del MID
+// (LOGIN_CON_CODIGO=true, el nombre anterior, tambien sirve).
+func codigosPorCorreo() bool {
+	return os.Getenv("CODIGOS_POR_CORREO") == "true" || os.Getenv("LOGIN_CON_CODIGO") == "true"
+}
+
+// textosDelCodigo: asunto del correo y para que sirve el codigo.
+var textosDelCodigo = map[string][2]string{
+	"login_2fa":            {"Tu codigo para iniciar sesion en FinanceUp", "iniciar sesion"},
+	"verificar_registro":   {"Confirma tu correo en FinanceUp", "confirmar tu correo y activar"},
+	"cambiar_contrasena":   {"Codigo para cambiar tu contrasena de FinanceUp", "cambiar la contrasena"},
+	"recuperar_contrasena": {"Codigo para recuperar tu contrasena de FinanceUp", "recuperar la contrasena"},
+}
+
+// propositoDelLogin: si la cuenta no ha confirmado el correo, el codigo del
+// login sirve para confirmarlo; si ya lo confirmo, es el codigo normal.
+func propositoDelLogin(usuario models.Usuario) string {
+	if !usuario.EmailVerificado {
+		return "verificar_registro"
+	}
+	return "login_2fa"
+}
 
 // ------------------------------------------------------------
 // Apoyo: usuarios, roles y validaciones
@@ -282,10 +308,7 @@ func crearCodigo(usuario models.Usuario, proposito string, minutos int) error {
 	}
 
 	// 3. Enviarlo; si el correo falla, el codigo se anula
-	asunto, motivo := "Tu codigo para iniciar sesion en FinanceUp", "iniciar sesion"
-	if proposito == "recuperar_contrasena" {
-		asunto, motivo = "Codigo para recuperar tu contrasena de FinanceUp", "cambiar tu contrasena"
-	}
+	asunto, motivo := textosDelCodigo[proposito][0], textosDelCodigo[proposito][1]
 
 	mensaje := fmt.Sprintf(`<!doctype html>
 <html lang="es">
@@ -436,7 +459,12 @@ func sesionIniciada(usuario models.Usuario) (map[string]interface{}, error) {
 
 	rol := rolPrincipal(roles)
 
-	token, err := helpers.CrearToken(usuario.Id, rol)
+	permisos, err := permisosDelUsuario(usuario.Id)
+	if err != nil {
+		return nil, err
+	}
+
+	token, err := helpers.CrearToken(usuario.Id, rol, permisos)
 	if err != nil {
 		return nil, err
 	}
@@ -453,7 +481,12 @@ func sesionIniciada(usuario models.Usuario) (map[string]interface{}, error) {
 		"apellido":   usuario.Apellido,
 		"email":      usuario.Email,
 		"rol":        rol,
-		"estado":     usuario.Estado,
+		"roles":      roles,
+		// Permisos del panel; si tiene alguno, la pagina le muestra las secciones que le tocan
+		"permisos": permisos,
+		"estado":   usuario.Estado,
+		// El usuario normal debe aceptar la politica vigente antes de usar la app; el admin no
+		"debe_aceptar_politica": rol != "admin" && usuario.VersionPolitica != VersionPoliticaVigente,
 	}, nil
 }
 
@@ -504,54 +537,152 @@ func ObtenerPerfil(id int) (map[string]interface{}, error) {
 		"direccion":        usuario.Direccion,
 		"fecha_nacimiento": fechaNacimiento,
 		"estado":           usuario.Estado,
-		"rol":              rolPrincipal(roles),
+		// Prueba de la autorizacion: que version de la politica acepto y cuando
+		"version_politica":          usuario.VersionPolitica,
+		"fecha_aceptacion_terminos": fechaAceptacion(usuario),
+		"rol":                       rolPrincipal(roles),
 	}, nil
+}
+
+// ActualizarPerfil guarda los datos personales que el usuario edita en "Mi perfil"
+// y devuelve el perfil como queda.
+func ActualizarPerfil(idUsuario int, datos models.DatosPerfil) (map[string]interface{}, error) {
+
+	// 1. Validar (mismas reglas del registro)
+	nombre := strings.TrimSpace(datos.Nombre)
+	apellido := strings.TrimSpace(datos.Apellido)
+	telefono := strings.TrimSpace(datos.Telefono)
+
+	if utf8.RuneCountInString(nombre) < 3 || utf8.RuneCountInString(apellido) < 3 {
+		return nil, helpers.NuevoError(http.StatusBadRequest, "El nombre y el apellido deben tener minimo 3 letras")
+	}
+	if utf8.RuneCountInString(telefono) > 20 {
+		return nil, helpers.NuevoError(http.StatusBadRequest, "El telefono puede tener maximo 20 caracteres")
+	}
+
+	// 2. Traer el usuario y cambiar solo los datos personales
+	usuario, err := BuscarUsuario(idUsuario)
+	if err != nil {
+		return nil, err
+	}
+
+	usuario.Nombre = nombre
+	usuario.Apellido = apellido
+	usuario.Telefono = telefono
+	usuario.Ciudad = strings.TrimSpace(datos.Ciudad)
+	usuario.Direccion = strings.TrimSpace(datos.Direccion)
+	usuario.FechaModificacion = time.Now().UTC()
+
+	usuario.FechaNacimiento = time.Time{}
+	if datos.FechaNacimiento != "" {
+		fecha, err := validarFechaNacimiento(datos.FechaNacimiento)
+		if err != nil {
+			return nil, err
+		}
+		usuario.FechaNacimiento = fecha
+	}
+
+	// 3. El CRUD reemplaza el registro: se manda el usuario completo
+	if err := helpers.Actualizar(fmt.Sprintf("%s/usuario/%d", helpers.UrlCrudAuth, idUsuario), usuario); err != nil {
+		return nil, err
+	}
+
+	return ObtenerPerfil(idUsuario)
 }
 
 // Registrar crea la cuenta (usuario + clave + rol) y deja la sesion iniciada.
 // Si algo falla a la mitad, borra lo creado.
 func Registrar(datos models.DatosRegistro) (map[string]interface{}, error) {
 
+	if !datos.AceptaTerminos {
+		return nil, helpers.NuevoError(http.StatusBadRequest, "Debes aceptar los terminos y condiciones")
+	}
+	if strings.TrimSpace(datos.VersionPolitica) != VersionPoliticaVigente {
+		return nil, helpers.NuevoError(http.StatusBadRequest, "La politica de datos cambio: recarga la pagina y vuelve a aceptarla")
+	}
+	if datos.FechaNacimiento == "" {
+		return nil, helpers.NuevoError(http.StatusBadRequest, "La fecha de nacimiento es obligatoria")
+	}
+
+	// Con los codigos prendidos la cuenta queda sin confirmar y se envia el codigo
+	datos.ConfirmarCorreo = codigosPorCorreo()
+
+	nuevoUsuario, err := crearCuenta(datos)
+	if err != nil {
+		return nil, err
+	}
+
+	if datos.ConfirmarCorreo {
+		// Si el correo no sale, se borra la cuenta para que pueda intentar de nuevo
+		if err := crearCodigo(nuevoUsuario, "verificar_registro", minutosCodigoLogin); err != nil {
+			borrarUsuario(nuevoUsuario.Id)
+			return nil, err
+		}
+		return map[string]interface{}{
+			"mensaje":         "Te enviamos un codigo a tu correo para confirmar la cuenta",
+			"requiere_codigo": true,
+			"id_usuario":      nuevoUsuario.Id,
+		}, nil
+	}
+
+	// Dejar la sesion iniciada (la pagina entra directo despues del registro)
+	sesion, err := sesionIniciada(nuevoUsuario)
+	if err != nil {
+		return nil, err
+	}
+	sesion["mensaje"] = "Usuario registrado"
+	return sesion, nil
+}
+
+// crearCuenta valida los datos, crea el usuario, guarda su clave y le da el rol Usuario.
+// La usan el registro de la pagina y el admin cuando crea una cuenta.
+func crearCuenta(datos models.DatosRegistro) (models.Usuario, error) {
+
 	// 1. Validar
 	datos.Nombre = strings.TrimSpace(datos.Nombre)
 	datos.Apellido = strings.TrimSpace(datos.Apellido)
 
 	if utf8.RuneCountInString(datos.Nombre) < 3 || utf8.RuneCountInString(datos.Apellido) < 3 {
-		return nil, helpers.NuevoError(http.StatusBadRequest, "El nombre y el apellido deben tener minimo 3 letras")
+		return models.Usuario{}, helpers.NuevoError(http.StatusBadRequest, "El nombre y el apellido deben tener minimo 3 letras")
 	}
 
 	email, err := normalizarEmail(datos.Email)
 	if err != nil {
-		return nil, err
+		return models.Usuario{}, err
 	}
 
 	if err := validarContrasena(datos.Contrasena); err != nil {
-		return nil, err
+		return models.Usuario{}, err
 	}
 
-	if !datos.AceptaTerminos {
-		return nil, helpers.NuevoError(http.StatusBadRequest, "Debes aceptar los terminos y condiciones")
+	// La fecha de nacimiento es opcional cuando el admin crea la cuenta
+	var fechaNacimiento time.Time
+	if datos.FechaNacimiento != "" {
+		if fechaNacimiento, err = validarFechaNacimiento(datos.FechaNacimiento); err != nil {
+			return models.Usuario{}, err
+		}
 	}
 
 	// 2. El correo no debe estar registrado
 	if _, existe, err := buscarUsuarioPorEmail(email); err != nil {
-		return nil, err
+		return models.Usuario{}, err
 	} else if existe {
-		return nil, helpers.NuevoError(http.StatusConflict, "Ya existe un usuario con ese correo")
+		return models.Usuario{}, helpers.NuevoError(http.StatusConflict, "Ya existe un usuario con ese correo")
 	}
 
 	// 3. Crear el usuario (la cedula es opcional: vacia se guarda NULL)
 	nuevoUsuario := models.Usuario{
-		Nombre:                  datos.Nombre,
-		Apellido:                datos.Apellido,
-		Email:                   email,
-		Telefono:                strings.TrimSpace(datos.Telefono),
-		Ciudad:                  strings.TrimSpace(datos.Ciudad),
-		Direccion:               strings.TrimSpace(datos.Direccion),
-		AceptaTerminos:          true,
-		FechaAceptacionTerminos: time.Now().UTC(),
-		Estado:                  "activo",
-		Activo:                  true,
+		Nombre:          datos.Nombre,
+		Apellido:        datos.Apellido,
+		Email:           email,
+		Telefono:        strings.TrimSpace(datos.Telefono),
+		Ciudad:          strings.TrimSpace(datos.Ciudad),
+		Direccion:       strings.TrimSpace(datos.Direccion),
+		FechaNacimiento: fechaNacimiento,
+		AceptaTerminos:  datos.AceptaTerminos,
+		EmailVerificado: !datos.ConfirmarCorreo, // la cuenta que crea el admin ya queda confirmada
+		Estado:          "activo",
+		Activo:          true,
 	}
 
 	if cedula := strings.TrimSpace(datos.Cedula); cedula != "" {
@@ -562,27 +693,30 @@ func Registrar(datos models.DatosRegistro) (map[string]interface{}, error) {
 		nuevoUsuario.TipoDocumento = &models.Ref{Id: datos.IdTipoDocumento}
 	}
 
+	// Prueba de la autorizacion. Si la cuenta la crea el admin, la persona acepta en su primer ingreso
+	if datos.AceptaTerminos {
+		nuevoUsuario.FechaAceptacionTerminos = time.Now().UTC()
+		nuevoUsuario.VersionPolitica = strings.TrimSpace(datos.VersionPolitica)
+	}
+
 	if err := helpers.Crear(helpers.UrlCrudAuth+"/usuario", nuevoUsuario, &nuevoUsuario); err != nil {
-		return nil, err
+		return models.Usuario{}, err
 	}
 
 	// 4. Clave y rol (si falla, se deshace todo)
 	if guardarContrasena(nuevoUsuario.Id, datos.Contrasena) != nil || asignarRolUsuario(nuevoUsuario.Id) != nil {
 		borrarUsuario(nuevoUsuario.Id)
-		return nil, helpers.NuevoError(http.StatusBadGateway, "No se pudo completar el registro, intenta de nuevo")
+		return models.Usuario{}, helpers.NuevoError(http.StatusBadGateway, "No se pudo completar el registro, intenta de nuevo")
 	}
 
-	// 5. Dejar la sesion iniciada (la pagina entra directo despues del registro)
-	sesion, err := sesionIniciada(nuevoUsuario)
-	if err != nil {
-		return nil, err
-	}
-	sesion["mensaje"] = "Usuario registrado"
-	return sesion, nil
+	return nuevoUsuario, nil
 }
 
 // IniciarSesion (paso 1): valida correo y clave y envia el codigo al correo.
-// Bloquea 15 minutos tras 5 intentos fallidos.
+// El administrador no necesita codigo: con la clave correcta recibe la sesion.
+// Con CODIGOS_POR_CORREO apagado, nadie lo necesita.
+// Si la cuenta no ha confirmado el correo, el codigo sirve para confirmarlo.
+// Bloquea 15 minutos tras 5 intentos fallidos (tambien al admin).
 func IniciarSesion(datos models.DatosLogin) (map[string]interface{}, error) {
 
 	// Mismo mensaje si el correo no existe o la clave esta mal
@@ -635,13 +769,32 @@ func IniciarSesion(datos models.DatosLogin) (map[string]interface{}, error) {
 		return nil, err
 	}
 
+	// Entra directo, sin codigo al correo: el administrador siempre,
+	// y todos mientras los codigos esten apagados (CODIGOS_POR_CORREO)
+	roles, err := rolesDelUsuario(usuario.Id)
+	if err != nil {
+		return nil, err
+	}
+	if rolPrincipal(roles) == "admin" || !codigosPorCorreo() {
+		sesion, err := sesionIniciada(usuario)
+		if err != nil {
+			return nil, err
+		}
+		sesion["requiere_codigo"] = false
+		return sesion, nil
+	}
+
 	respuesta := map[string]interface{}{
 		"mensaje":         "Te enviamos un codigo de verificacion a tu correo",
 		"requiere_codigo": true,
 		"id_usuario":      usuario.Id,
 	}
 
-	if err := crearCodigo(usuario, "login_2fa", minutosCodigoLogin); err != nil {
+	if !usuario.EmailVerificado {
+		respuesta["mensaje"] = "Confirma tu correo: te enviamos un codigo de verificacion"
+	}
+
+	if err := crearCodigo(usuario, propositoDelLogin(usuario), minutosCodigoLogin); err != nil {
 		// Si se envio uno hace menos de un minuto, ese sigue sirviendo
 		if errorApi, ok := err.(*helpers.ErrorApi); ok && errorApi.Codigo == http.StatusTooManyRequests {
 			respuesta["mensaje"] = "Ya te enviamos un codigo hace un momento, revisa tu correo"
@@ -660,17 +813,25 @@ func VerificarCodigo(datos models.DatosCodigo) (map[string]interface{}, error) {
 		return nil, helpers.NuevoError(http.StatusBadRequest, "El id del usuario es obligatorio")
 	}
 
-	if err := validarCodigo(datos.IdUsuario, "login_2fa", datos.Codigo); err != nil {
-		return nil, err
-	}
-
 	usuario, err := BuscarUsuario(datos.IdUsuario)
 	if err != nil {
 		return nil, err
 	}
 
+	if err := validarCodigo(datos.IdUsuario, propositoDelLogin(usuario), datos.Codigo); err != nil {
+		return nil, err
+	}
+
 	if err := revisarEstado(usuario); err != nil {
 		return nil, err
+	}
+
+	// Primer codigo de una cuenta nueva: el correo queda confirmado
+	if !usuario.EmailVerificado {
+		usuario.EmailVerificado = true
+		if err := helpers.Actualizar(fmt.Sprintf("%s/usuario/%d", helpers.UrlCrudAuth, usuario.Id), usuario); err != nil {
+			return nil, err
+		}
 	}
 
 	return sesionIniciada(usuario)
@@ -685,16 +846,18 @@ func ReenviarCodigo(datos models.DatosReenviar) (map[string]interface{}, error) 
 
 	iniciaSesion := helpers.NuevoError(http.StatusUnauthorized, "Inicia sesion de nuevo para recibir un codigo")
 
-	pendiente, existe, err := ultimoCodigo(datos.IdUsuario, "login_2fa", true)
+	usuario, err := BuscarUsuario(datos.IdUsuario)
+	if err != nil {
+		return nil, iniciaSesion
+	}
+
+	proposito := propositoDelLogin(usuario)
+
+	pendiente, existe, err := ultimoCodigo(datos.IdUsuario, proposito, true)
 	if err != nil {
 		return nil, err
 	}
 	if !existe || pendiente.FechaExpiracion.Before(time.Now().UTC()) {
-		return nil, iniciaSesion
-	}
-
-	usuario, err := BuscarUsuario(datos.IdUsuario)
-	if err != nil {
 		return nil, iniciaSesion
 	}
 
@@ -703,7 +866,7 @@ func ReenviarCodigo(datos models.DatosReenviar) (map[string]interface{}, error) 
 	}
 
 	// El codigo anterior deja de servir: siempre se valida el mas nuevo
-	if err := crearCodigo(usuario, "login_2fa", minutosCodigoLogin); err != nil {
+	if err := crearCodigo(usuario, proposito, minutosCodigoLogin); err != nil {
 		return nil, err
 	}
 
@@ -763,7 +926,7 @@ func IniciarSesionSocial(datos models.DatosLoginSocial) (map[string]interface{},
 				return nil, helpers.NuevoError(http.StatusConflict, "Esta cuenta ya esta vinculada a otra cuenta de Google")
 			}
 		} else {
-			usuario = models.Usuario{Nombre: google.Nombre, Apellido: google.Apellido, Email: email, Estado: "activo", Activo: true}
+			usuario = models.Usuario{Nombre: google.Nombre, Apellido: google.Apellido, Email: email, EmailVerificado: true, Estado: "activo", Activo: true}
 
 			if err := helpers.Crear(helpers.UrlCrudAuth+"/usuario", usuario, &usuario); err != nil {
 				return nil, err
@@ -865,6 +1028,8 @@ func RestablecerContrasena(datos models.DatosContrasena) (map[string]interface{}
 }
 
 // CambiarContrasena desde el perfil (pide la clave actual; bloquea tras 5 intentos).
+// Con CODIGOS_POR_CORREO prendido va en 2 pasos: sin "codigo" revisa la clave
+// actual y envia el codigo al correo; con "codigo" guarda la clave nueva.
 func CambiarContrasena(idUsuario int, datos models.DatosContrasena) (map[string]interface{}, error) {
 
 	if err := validarContrasena(datos.ContrasenaNueva); err != nil {
@@ -887,7 +1052,16 @@ func CambiarContrasena(idUsuario int, datos models.DatosContrasena) (map[string]
 		sumarIntentoFallido(&credencial)
 		helpers.Actualizar(fmt.Sprintf("%s/credencial/%d", helpers.UrlCrudAuth, credencial.Id), credencial)
 		auditar(idUsuario, "cambio_contrasena", false, datos.Ip, datos.Navegador)
-		return nil, helpers.NuevoError(http.StatusUnauthorized, "La contrasena actual no es correcta")
+		return nil, helpers.NuevoError(http.StatusBadRequest, "La contrasena actual no es correcta")
+	}
+
+	if codigosPorCorreo() {
+		if strings.TrimSpace(datos.Codigo) == "" {
+			return enviarCodigoCambioContrasena(idUsuario)
+		}
+		if err := validarCodigo(idUsuario, "cambiar_contrasena", datos.Codigo); err != nil {
+			return nil, err
+		}
 	}
 
 	if err := guardarContrasena(idUsuario, datos.ContrasenaNueva); err != nil {
@@ -899,6 +1073,31 @@ func CambiarContrasena(idUsuario int, datos models.DatosContrasena) (map[string]
 	return map[string]interface{}{"mensaje": "Contrasena actualizada"}, nil
 }
 
+// enviarCodigoCambioContrasena: paso 1 del cambio de clave con codigo.
+func enviarCodigoCambioContrasena(idUsuario int) (map[string]interface{}, error) {
+
+	usuario, err := BuscarUsuario(idUsuario)
+	if err != nil {
+		return nil, err
+	}
+
+	respuesta := map[string]interface{}{
+		"mensaje":         "Te enviamos un codigo a tu correo para confirmar el cambio",
+		"requiere_codigo": true,
+	}
+
+	if err := crearCodigo(usuario, "cambiar_contrasena", minutosCodigoLogin); err != nil {
+		// Si se envio uno hace menos de un minuto, ese sigue sirviendo
+		if errorApi, ok := err.(*helpers.ErrorApi); ok && errorApi.Codigo == http.StatusTooManyRequests {
+			respuesta["mensaje"] = "Ya te enviamos un codigo hace un momento, revisa tu correo"
+			return respuesta, nil
+		}
+		return nil, err
+	}
+
+	return respuesta, nil
+}
+
 // CerrarSesion anula el token y lo anota en la auditoria.
 func CerrarSesion(token helpers.DatosToken, ip string, navegador string) map[string]interface{} {
 
@@ -906,4 +1105,70 @@ func CerrarSesion(token helpers.DatosToken, ip string, navegador string) map[str
 	auditar(token.IdUsuario, "logout", true, ip, navegador)
 
 	return map[string]interface{}{"mensaje": "Sesion cerrada"}
+}
+
+// CerrarTodasLasSesiones anula todos los tokens del usuario, tambien el de esta pagina.
+func CerrarTodasLasSesiones(token helpers.DatosToken, ip string, navegador string) map[string]interface{} {
+
+	helpers.CerrarSesionesDeUsuario(token.IdUsuario)
+	auditar(token.IdUsuario, "logout", true, ip, navegador)
+
+	return map[string]interface{}{"mensaje": "Se cerraron todas las sesiones"}
+}
+
+// VersionPoliticaVigente es la version de la politica de datos publicada en la pagina.
+// Si cambia el texto de la politica se sube aqui y en el cliente (shared/utils/politica.ts):
+// cada usuario normal la vuelve a aceptar en su siguiente ingreso.
+const VersionPoliticaVigente = "1.0"
+
+// EdadMinima es la edad para tener cuenta en FinanceUp.
+const EdadMinima = 18
+
+// validarFechaNacimiento revisa el formato "2006-01-02" y que la persona sea mayor de edad.
+func validarFechaNacimiento(texto string) (time.Time, error) {
+	fecha, err := time.Parse("2006-01-02", texto)
+	if err != nil || fecha.After(time.Now()) {
+		return time.Time{}, helpers.NuevoError(http.StatusBadRequest, "La fecha de nacimiento no es valida")
+	}
+	if fecha.AddDate(EdadMinima, 0, 0).After(time.Now()) {
+		return time.Time{}, helpers.NuevoError(http.StatusBadRequest, "Debes ser mayor de 18 anos para tener una cuenta")
+	}
+	return fecha, nil
+}
+
+// fechaAceptacion devuelve cuando acepto la politica, o vacio si no hay registro.
+func fechaAceptacion(usuario models.Usuario) string {
+	if !usuario.AceptaTerminos || usuario.FechaAceptacionTerminos.IsZero() {
+		return ""
+	}
+	return usuario.FechaAceptacionTerminos.Format(time.RFC3339)
+}
+
+// AceptarPolitica guarda que el usuario acepto la version vigente de la politica de datos
+// (cuentas creadas por el admin o cuando la politica cambia). Devuelve el perfil.
+func AceptarPolitica(idUsuario int, datos models.DatosPolitica) (map[string]interface{}, error) {
+
+	if !datos.AceptaTerminos {
+		return nil, helpers.NuevoError(http.StatusBadRequest, "Debes aceptar la politica de datos para usar FinanceUp")
+	}
+	if strings.TrimSpace(datos.VersionPolitica) != VersionPoliticaVigente {
+		return nil, helpers.NuevoError(http.StatusBadRequest, "La politica de datos cambio: recarga la pagina y vuelve a aceptarla")
+	}
+
+	usuario, err := BuscarUsuario(idUsuario)
+	if err != nil {
+		return nil, err
+	}
+
+	usuario.AceptaTerminos = true
+	usuario.FechaAceptacionTerminos = time.Now().UTC()
+	usuario.VersionPolitica = VersionPoliticaVigente
+
+	if err := helpers.Actualizar(fmt.Sprintf("%s/usuario/%d", helpers.UrlCrudAuth, idUsuario), usuario); err != nil {
+		return nil, err
+	}
+
+	RegistrarActividad(idUsuario, "ACEPTA_POLITICA", "Acepto la politica de datos version "+VersionPoliticaVigente, "auth.usuario")
+
+	return ObtenerPerfil(idUsuario)
 }
