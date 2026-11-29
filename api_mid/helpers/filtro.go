@@ -70,6 +70,7 @@ var permisosDelPanel = []rutaDelPanel{
 	{"POST", regexp.MustCompile(`^/v1/admin/pqr/\d+/respuesta$`), "pqr.responder"},
 	{"DELETE", regexp.MustCompile(`^/v1/admin/pqr/\d+$`), "pqr.cerrar"},
 	{"GET", regexp.MustCompile(`^/v1/admin/(aliados|solicitudes-credito)$`), "alianzas.ver"},
+	{"PUT", regexp.MustCompile(`^/v1/admin/solicitudes-credito/\d+$`), "alianzas.aprobar"},
 	{"POST", regexp.MustCompile(`^/v1/admin/ofertas$`), "alianzas.crear"},
 	{"PUT", regexp.MustCompile(`^/v1/admin/ofertas/\d+$`), "alianzas.editar"},
 	{"DELETE", regexp.MustCompile(`^/v1/admin/ofertas/\d+$`), "alianzas.editar"},

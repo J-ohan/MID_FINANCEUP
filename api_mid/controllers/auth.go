@@ -100,6 +100,12 @@ func (c *AuthController) PostRegistro() {
 		return
 	}
 
+	// Con codigos por correo: token temporal para confirmar la cuenta (como el paso 2 del login)
+	if err := agregarTokenVerificacion(resultado); err != nil {
+		helpers.ResponderError(&c.Controller, err)
+		return
+	}
+
 	helpers.Responder(&c.Controller, http.StatusCreated, resultado)
 }
 
@@ -123,16 +129,30 @@ func (c *AuthController) PostLogin() {
 	}
 
 	// Token temporal para el paso 2 (verificar o reenviar el codigo)
-	if idUsuario, ok := resultado["id_usuario"].(int); ok && resultado["requiere_codigo"] == true {
-		token, err := helpers.CrearTokenVerificacion(idUsuario)
-		if err != nil {
-			helpers.ResponderError(&c.Controller, err)
-			return
-		}
-		resultado["token_verificacion"] = token
+	if err := agregarTokenVerificacion(resultado); err != nil {
+		helpers.ResponderError(&c.Controller, err)
+		return
 	}
 
 	helpers.Responder(&c.Controller, http.StatusOK, resultado)
+}
+
+// agregarTokenVerificacion: si la respuesta pide codigo, agrega el token temporal
+// con el que la pagina verifica o reenvia ese codigo.
+func agregarTokenVerificacion(resultado map[string]interface{}) error {
+
+	idUsuario, ok := resultado["id_usuario"].(int)
+	if !ok || resultado["requiere_codigo"] != true {
+		return nil
+	}
+
+	token, err := helpers.CrearTokenVerificacion(idUsuario)
+	if err != nil {
+		return err
+	}
+
+	resultado["token_verificacion"] = token
+	return nil
 }
 
 // POST /v1/login/verificar  (paso 2: codigo de 6 numeros)

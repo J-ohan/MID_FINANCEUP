@@ -5,6 +5,7 @@ import (
 	"math"
 	"net/http"
 	"strings"
+	"time"
 
 	"api_mid_financeup/helpers"
 	"api_mid_financeup/models"
@@ -286,6 +287,50 @@ func RadicarSolicitud(datos models.DatosSolicitudCredito) (map[string]interface{
 		"cuota_estimada": math.Round(cuota*100) / 100,
 		"estado":         "En estudio",
 		"asesor":         nombreAsesor,
+	}, nil
+}
+
+// CambiarEstadoSolicitud: el panel aprueba o rechaza una solicitud de credito
+// (permiso alianzas.aprobar). Solo se decide sobre las que siguen en estudio.
+func CambiarEstadoSolicitud(idSolicitud int, idRevisor int, datos models.DatosEstadoSolicitud) (map[string]interface{}, error) {
+
+	estado := strings.TrimSpace(datos.Estado)
+	if estado != "aprobado" && estado != "rechazado" {
+		return nil, helpers.NuevoError(http.StatusBadRequest, "El estado debe ser aprobado o rechazado")
+	}
+
+	var solicitud models.Lead
+	url := fmt.Sprintf("%s/lead/%d", helpers.UrlCrudNegocio, idSolicitud)
+
+	if err := helpers.ConsultarUno(url, &solicitud, "La solicitud no existe"); err != nil {
+		return nil, err
+	}
+	if !solicitud.Activo {
+		return nil, helpers.NuevoError(http.StatusNotFound, "La solicitud no existe")
+	}
+
+	// Ya decidida o cancelada: no se cambia
+	if solicitud.EstadoLead != "nuevo" && solicitud.EstadoLead != "contactado" && solicitud.EstadoLead != "en_proceso" {
+		return nil, helpers.NuevoError(http.StatusConflict, "La solicitud ya fue "+solicitud.EstadoLead)
+	}
+
+	solicitud.EstadoLead = estado
+	solicitud.FechaContacto = time.Now().UTC()
+	if observaciones := strings.TrimSpace(datos.Observaciones); observaciones != "" {
+		solicitud.Observaciones = observaciones
+	}
+
+	if err := helpers.Actualizar(url, solicitud); err != nil {
+		return nil, err
+	}
+
+	RegistrarActividad(solicitud.IdUsuario, "ESTADO_SOLICITUD",
+		fmt.Sprintf("Solicitud %s %s por el usuario con id %d", solicitud.Radicado, estado, idRevisor), "negocio.lead")
+
+	return map[string]interface{}{
+		"id_solicitud": solicitud.Id,
+		"radicado":     solicitud.Radicado,
+		"estado":       estado,
 	}, nil
 }
 

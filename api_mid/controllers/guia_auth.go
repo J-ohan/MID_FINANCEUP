@@ -25,6 +25,11 @@ package controllers
 //   5. Los usuarios de prueba de la base tienen correos falsos (@email.com):
 //      el codigo nunca les llega. Usar un correo real (registrarse en el paso 1
 //      o cambiar el correo de uno en pgAdmin). Su clave es Financeup2026*
+//   6. Los codigos al correo se prenden con CODIGOS_POR_CORREO=true en el .env
+//      y salen del Gmail de SMTP_USUARIO / SMTP_CLAVE (ver .env.example).
+//      Sin Gmail y en modo dev, el codigo aparece en la consola del MID.
+//      Con CODIGOS_POR_CORREO=false nadie usa codigo: el registro y el paso 2
+//      entregan la sesion directo y el paso 5 cambia la clave en un solo paso.
 //
 // ----------------------------------------------------------------------------
 // A. REGISTRO (solo la primera vez)
@@ -67,6 +72,11 @@ package controllers
 //       "debe_aceptar_politica": false
 //     }
 //   version_politica debe ser la vigente ("1.0"); si no, responde 400.
+//   CON CODIGOS_POR_CORREO=true la cuenta queda sin confirmar y no hay sesion:
+//     { "mensaje": "Te enviamos un codigo a tu correo para confirmar la cuenta",
+//       "requiere_codigo": true, "id_usuario": 7, "token_verificacion": "eyJ..." }
+//   Se confirma con el PASO 3 (mismo body); ese paso entrega la sesion.
+//   Si no confirma, en el paso 2 se le envia otra vez el codigo de confirmar.
 //
 // ----------------------------------------------------------------------------
 // B. INICIO DE SESION (cada vez que se entra)
@@ -152,6 +162,9 @@ package controllers
 //     { "contrasena_actual": "Financeup2026", "contrasena_nueva": "Financeup2027" }
 //   Respuesta 200:
 //     { "mensaje": "Contrasena actualizada" }
+//   CON CODIGOS_POR_CORREO=true va en 2 envios del mismo PUT:
+//     1) el body de arriba -> { "mensaje": "Te enviamos un codigo...", "requiere_codigo": true }
+//     2) el mismo body con "codigo": "123456" -> { "mensaje": "Contrasena actualizada" }
 //
 // PASO 6. Cerrar sesion (despues el token ya no sirve: volver al paso 2)
 //   POST /v1/logout   (con token, sin body)

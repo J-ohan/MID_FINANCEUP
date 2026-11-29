@@ -30,11 +30,29 @@ const (
 	minutosDeBloqueo        = 15
 )
 
-// loginConCodigo dice si el login pide el codigo de 6 numeros al correo.
-// Esta apagado mientras FinanceUp no tenga su propio correo de Gmail.
-// Para prenderlo: LOGIN_CON_CODIGO=true en el archivo .env del MID.
-func loginConCodigo() bool {
-	return os.Getenv("LOGIN_CON_CODIGO") == "true"
+// codigosPorCorreo dice si se pide el codigo de 6 numeros al correo al
+// crear la cuenta, iniciar sesion y cambiar la contrasena.
+// Para prenderlo: CODIGOS_POR_CORREO=true en el archivo .env del MID
+// (LOGIN_CON_CODIGO=true, el nombre anterior, tambien sirve).
+func codigosPorCorreo() bool {
+	return os.Getenv("CODIGOS_POR_CORREO") == "true" || os.Getenv("LOGIN_CON_CODIGO") == "true"
+}
+
+// textosDelCodigo: asunto del correo y para que sirve el codigo.
+var textosDelCodigo = map[string][2]string{
+	"login_2fa":            {"Tu codigo para iniciar sesion en FinanceUp", "iniciar sesion"},
+	"verificar_registro":   {"Confirma tu correo en FinanceUp", "confirmar tu correo y activar"},
+	"cambiar_contrasena":   {"Codigo para cambiar tu contrasena de FinanceUp", "cambiar la contrasena"},
+	"recuperar_contrasena": {"Codigo para recuperar tu contrasena de FinanceUp", "recuperar la contrasena"},
+}
+
+// propositoDelLogin: si la cuenta no ha confirmado el correo, el codigo del
+// login sirve para confirmarlo; si ya lo confirmo, es el codigo normal.
+func propositoDelLogin(usuario models.Usuario) string {
+	if !usuario.EmailVerificado {
+		return "verificar_registro"
+	}
+	return "login_2fa"
 }
 
 // ------------------------------------------------------------
@@ -290,10 +308,7 @@ func crearCodigo(usuario models.Usuario, proposito string, minutos int) error {
 	}
 
 	// 3. Enviarlo; si el correo falla, el codigo se anula
-	asunto, motivo := "Tu codigo para iniciar sesion en FinanceUp", "iniciar sesion"
-	if proposito == "recuperar_contrasena" {
-		asunto, motivo = "Codigo para recuperar tu contrasena de FinanceUp", "cambiar tu contrasena"
-	}
+	asunto, motivo := textosDelCodigo[proposito][0], textosDelCodigo[proposito][1]
 
 	mensaje := fmt.Sprintf(`<!doctype html>
 <html lang="es">
@@ -589,9 +604,25 @@ func Registrar(datos models.DatosRegistro) (map[string]interface{}, error) {
 		return nil, helpers.NuevoError(http.StatusBadRequest, "La fecha de nacimiento es obligatoria")
 	}
 
+	// Con los codigos prendidos la cuenta queda sin confirmar y se envia el codigo
+	datos.ConfirmarCorreo = codigosPorCorreo()
+
 	nuevoUsuario, err := crearCuenta(datos)
 	if err != nil {
 		return nil, err
+	}
+
+	if datos.ConfirmarCorreo {
+		// Si el correo no sale, se borra la cuenta para que pueda intentar de nuevo
+		if err := crearCodigo(nuevoUsuario, "verificar_registro", minutosCodigoLogin); err != nil {
+			borrarUsuario(nuevoUsuario.Id)
+			return nil, err
+		}
+		return map[string]interface{}{
+			"mensaje":         "Te enviamos un codigo a tu correo para confirmar la cuenta",
+			"requiere_codigo": true,
+			"id_usuario":      nuevoUsuario.Id,
+		}, nil
 	}
 
 	// Dejar la sesion iniciada (la pagina entra directo despues del registro)
@@ -649,6 +680,7 @@ func crearCuenta(datos models.DatosRegistro) (models.Usuario, error) {
 		Direccion:       strings.TrimSpace(datos.Direccion),
 		FechaNacimiento: fechaNacimiento,
 		AceptaTerminos:  datos.AceptaTerminos,
+		EmailVerificado: !datos.ConfirmarCorreo, // la cuenta que crea el admin ya queda confirmada
 		Estado:          "activo",
 		Activo:          true,
 	}
@@ -682,7 +714,8 @@ func crearCuenta(datos models.DatosRegistro) (models.Usuario, error) {
 
 // IniciarSesion (paso 1): valida correo y clave y envia el codigo al correo.
 // El administrador no necesita codigo: con la clave correcta recibe la sesion.
-// Con LOGIN_CON_CODIGO apagado, nadie lo necesita.
+// Con CODIGOS_POR_CORREO apagado, nadie lo necesita.
+// Si la cuenta no ha confirmado el correo, el codigo sirve para confirmarlo.
 // Bloquea 15 minutos tras 5 intentos fallidos (tambien al admin).
 func IniciarSesion(datos models.DatosLogin) (map[string]interface{}, error) {
 
@@ -737,12 +770,12 @@ func IniciarSesion(datos models.DatosLogin) (map[string]interface{}, error) {
 	}
 
 	// Entra directo, sin codigo al correo: el administrador siempre,
-	// y todos mientras el codigo este apagado (LOGIN_CON_CODIGO)
+	// y todos mientras los codigos esten apagados (CODIGOS_POR_CORREO)
 	roles, err := rolesDelUsuario(usuario.Id)
 	if err != nil {
 		return nil, err
 	}
-	if rolPrincipal(roles) == "admin" || !loginConCodigo() {
+	if rolPrincipal(roles) == "admin" || !codigosPorCorreo() {
 		sesion, err := sesionIniciada(usuario)
 		if err != nil {
 			return nil, err
@@ -757,7 +790,11 @@ func IniciarSesion(datos models.DatosLogin) (map[string]interface{}, error) {
 		"id_usuario":      usuario.Id,
 	}
 
-	if err := crearCodigo(usuario, "login_2fa", minutosCodigoLogin); err != nil {
+	if !usuario.EmailVerificado {
+		respuesta["mensaje"] = "Confirma tu correo: te enviamos un codigo de verificacion"
+	}
+
+	if err := crearCodigo(usuario, propositoDelLogin(usuario), minutosCodigoLogin); err != nil {
 		// Si se envio uno hace menos de un minuto, ese sigue sirviendo
 		if errorApi, ok := err.(*helpers.ErrorApi); ok && errorApi.Codigo == http.StatusTooManyRequests {
 			respuesta["mensaje"] = "Ya te enviamos un codigo hace un momento, revisa tu correo"
@@ -776,17 +813,25 @@ func VerificarCodigo(datos models.DatosCodigo) (map[string]interface{}, error) {
 		return nil, helpers.NuevoError(http.StatusBadRequest, "El id del usuario es obligatorio")
 	}
 
-	if err := validarCodigo(datos.IdUsuario, "login_2fa", datos.Codigo); err != nil {
-		return nil, err
-	}
-
 	usuario, err := BuscarUsuario(datos.IdUsuario)
 	if err != nil {
 		return nil, err
 	}
 
+	if err := validarCodigo(datos.IdUsuario, propositoDelLogin(usuario), datos.Codigo); err != nil {
+		return nil, err
+	}
+
 	if err := revisarEstado(usuario); err != nil {
 		return nil, err
+	}
+
+	// Primer codigo de una cuenta nueva: el correo queda confirmado
+	if !usuario.EmailVerificado {
+		usuario.EmailVerificado = true
+		if err := helpers.Actualizar(fmt.Sprintf("%s/usuario/%d", helpers.UrlCrudAuth, usuario.Id), usuario); err != nil {
+			return nil, err
+		}
 	}
 
 	return sesionIniciada(usuario)
@@ -801,16 +846,18 @@ func ReenviarCodigo(datos models.DatosReenviar) (map[string]interface{}, error) 
 
 	iniciaSesion := helpers.NuevoError(http.StatusUnauthorized, "Inicia sesion de nuevo para recibir un codigo")
 
-	pendiente, existe, err := ultimoCodigo(datos.IdUsuario, "login_2fa", true)
+	usuario, err := BuscarUsuario(datos.IdUsuario)
+	if err != nil {
+		return nil, iniciaSesion
+	}
+
+	proposito := propositoDelLogin(usuario)
+
+	pendiente, existe, err := ultimoCodigo(datos.IdUsuario, proposito, true)
 	if err != nil {
 		return nil, err
 	}
 	if !existe || pendiente.FechaExpiracion.Before(time.Now().UTC()) {
-		return nil, iniciaSesion
-	}
-
-	usuario, err := BuscarUsuario(datos.IdUsuario)
-	if err != nil {
 		return nil, iniciaSesion
 	}
 
@@ -819,7 +866,7 @@ func ReenviarCodigo(datos models.DatosReenviar) (map[string]interface{}, error) 
 	}
 
 	// El codigo anterior deja de servir: siempre se valida el mas nuevo
-	if err := crearCodigo(usuario, "login_2fa", minutosCodigoLogin); err != nil {
+	if err := crearCodigo(usuario, proposito, minutosCodigoLogin); err != nil {
 		return nil, err
 	}
 
@@ -879,7 +926,7 @@ func IniciarSesionSocial(datos models.DatosLoginSocial) (map[string]interface{},
 				return nil, helpers.NuevoError(http.StatusConflict, "Esta cuenta ya esta vinculada a otra cuenta de Google")
 			}
 		} else {
-			usuario = models.Usuario{Nombre: google.Nombre, Apellido: google.Apellido, Email: email, Estado: "activo", Activo: true}
+			usuario = models.Usuario{Nombre: google.Nombre, Apellido: google.Apellido, Email: email, EmailVerificado: true, Estado: "activo", Activo: true}
 
 			if err := helpers.Crear(helpers.UrlCrudAuth+"/usuario", usuario, &usuario); err != nil {
 				return nil, err
@@ -981,6 +1028,8 @@ func RestablecerContrasena(datos models.DatosContrasena) (map[string]interface{}
 }
 
 // CambiarContrasena desde el perfil (pide la clave actual; bloquea tras 5 intentos).
+// Con CODIGOS_POR_CORREO prendido va en 2 pasos: sin "codigo" revisa la clave
+// actual y envia el codigo al correo; con "codigo" guarda la clave nueva.
 func CambiarContrasena(idUsuario int, datos models.DatosContrasena) (map[string]interface{}, error) {
 
 	if err := validarContrasena(datos.ContrasenaNueva); err != nil {
@@ -1006,6 +1055,15 @@ func CambiarContrasena(idUsuario int, datos models.DatosContrasena) (map[string]
 		return nil, helpers.NuevoError(http.StatusBadRequest, "La contrasena actual no es correcta")
 	}
 
+	if codigosPorCorreo() {
+		if strings.TrimSpace(datos.Codigo) == "" {
+			return enviarCodigoCambioContrasena(idUsuario)
+		}
+		if err := validarCodigo(idUsuario, "cambiar_contrasena", datos.Codigo); err != nil {
+			return nil, err
+		}
+	}
+
 	if err := guardarContrasena(idUsuario, datos.ContrasenaNueva); err != nil {
 		return nil, err
 	}
@@ -1013,6 +1071,31 @@ func CambiarContrasena(idUsuario int, datos models.DatosContrasena) (map[string]
 	auditar(idUsuario, "cambio_contrasena", true, datos.Ip, datos.Navegador)
 
 	return map[string]interface{}{"mensaje": "Contrasena actualizada"}, nil
+}
+
+// enviarCodigoCambioContrasena: paso 1 del cambio de clave con codigo.
+func enviarCodigoCambioContrasena(idUsuario int) (map[string]interface{}, error) {
+
+	usuario, err := BuscarUsuario(idUsuario)
+	if err != nil {
+		return nil, err
+	}
+
+	respuesta := map[string]interface{}{
+		"mensaje":         "Te enviamos un codigo a tu correo para confirmar el cambio",
+		"requiere_codigo": true,
+	}
+
+	if err := crearCodigo(usuario, "cambiar_contrasena", minutosCodigoLogin); err != nil {
+		// Si se envio uno hace menos de un minuto, ese sigue sirviendo
+		if errorApi, ok := err.(*helpers.ErrorApi); ok && errorApi.Codigo == http.StatusTooManyRequests {
+			respuesta["mensaje"] = "Ya te enviamos un codigo hace un momento, revisa tu correo"
+			return respuesta, nil
+		}
+		return nil, err
+	}
+
+	return respuesta, nil
 }
 
 // CerrarSesion anula el token y lo anota en la auditoria.

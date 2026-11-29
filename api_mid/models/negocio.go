@@ -83,12 +83,21 @@ type Lead struct {
 	AceptaTerminos       bool      `json:"AceptaTerminos"`
 	EstadoLead           string    `json:"EstadoLead"`
 	FechaGeneracion      time.Time `json:"FechaGeneracion"`
+	FechaContacto        time.Time `json:"FechaContacto"`
+	Observaciones        string    `json:"Observaciones"`
 	Activo               bool      `json:"Activo"`
+	FechaCreacion        time.Time `json:"FechaCreacion"`
 }
 
 // ------------------------------------------------------------
 // Datos que manda la pagina
 // ------------------------------------------------------------
+
+// DatosEstadoSolicitud: lo que manda el panel al aprobar o rechazar una solicitud.
+type DatosEstadoSolicitud struct {
+	Estado        string `json:"estado"`        // "aprobado" o "rechazado"
+	Observaciones string `json:"observaciones"` // opcional
+}
 
 type DatosSolicitudCredito struct {
 	IdUsuario      int     `json:"id_usuario"`
