@@ -72,16 +72,23 @@ func init() {
 	beego.Router("/v1/admin/pqr/:id", &controllers.SoporteController{}, "delete:DeletePqrAdmin")
 
 	// Finanzas (crud_finanzas) - controladores en controllers/finanzas/
-	// Crear, editar o borrar movimientos, metas e inversiones, y la lista
-	// de categorias, la pagina los hace directo en crud_finanzas (8082).
+	// Crear, editar y borrar tambien pasa por el MID (la guia decia ir
+	// directo al CRUD): asi se validan los datos y el dueno sale del token.
+	// La lista de categorias si la pide la pagina directo a crud_finanzas (8082).
 	beego.Router("/v1/resumen-financiero/:id", &finanzas.FinanzasController{}, "get:GetResumenFinanciero")
 	beego.Router("/v1/movimientos/usuario/:id", &finanzas.FinanzasController{}, "get:GetMovimientos")
 	beego.Router("/v1/movimientos/usuario/:id/exportar", &finanzas.FinanzasController{}, "get:GetExportarMovimientos")
 	beego.Router("/v1/movimientos/importar", &finanzas.FinanzasController{}, "post:PostImportarMovimientos")
+	beego.Router("/v1/movimientos", &finanzas.FinanzasController{}, "post:PostMovimiento")
+	beego.Router("/v1/movimientos/:id", &finanzas.FinanzasController{}, "put:PutMovimiento;delete:DeleteMovimiento")
 	beego.Router("/v1/metas/usuario/:id", &finanzas.FinanzasController{}, "get:GetMetas")
+	beego.Router("/v1/metas", &finanzas.FinanzasController{}, "post:PostMeta")
+	beego.Router("/v1/metas/:id", &finanzas.FinanzasController{}, "put:PutMeta;delete:DeleteMeta")
 	beego.Router("/v1/metas/:id/abono", &finanzas.FinanzasController{}, "put:PutAbonoMeta")
 	beego.Router("/v1/inversiones/usuario/:id", &finanzas.FinanzasController{}, "get:GetInversiones")
 	beego.Router("/v1/inversiones/usuario/:id/exportar", &finanzas.FinanzasController{}, "get:GetExportarInversiones")
+	beego.Router("/v1/inversiones", &finanzas.FinanzasController{}, "post:PostInversion")
+	beego.Router("/v1/inversiones/:id", &finanzas.FinanzasController{}, "put:PutInversion;delete:DeleteInversion")
 	beego.Router("/v1/admin/finanzas", &finanzas.FinanzasController{}, "get:GetAdminFinanzas")
 	beego.Router("/v1/admin/libro-mayor", &finanzas.FinanzasController{}, "get:GetAdminLibroMayor")
 }

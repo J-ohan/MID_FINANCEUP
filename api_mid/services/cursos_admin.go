@@ -40,6 +40,10 @@ func CrearCurso(datos models.DatosCursoAdmin) (map[string]interface{}, error) {
 		return nil, err
 	}
 
+	// Avisar por correo a los usuarios (en segundo plano: el admin no espera)
+	curso.Id = creado.Id
+	go AvisarCursoNuevo(curso)
+
 	return map[string]interface{}{"mensaje": "Curso creado", "id": creado.Id}, nil
 }
 
