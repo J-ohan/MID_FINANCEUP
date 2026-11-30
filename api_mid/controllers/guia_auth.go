@@ -91,8 +91,9 @@ package controllers
 //       "requiere_codigo": true, "token_verificacion": "eyJhbGciOiJIUzI1NiIs..." }
 //   El token_verificacion dura 10 minutos y SOLO sirve para los pasos 3 y 3b:
 //   con el no se puede entrar a ninguna otra ruta.
-//   EL ADMINISTRADOR NO USA CODIGO: con la clave correcta la respuesta ya es la
-//   sesion (igual que el paso 3) con "requiere_codigo": false. Se salta el paso 3.
+//   TODOS LOS ROLES USAN CODIGO: el administrador tambien sigue al paso 3.
+//   Solo con CODIGOS_POR_CORREO apagado (en el .env) nadie usa codigo: la
+//   respuesta ya es la sesion con "requiere_codigo": false.
 //
 // PASO 3. Codigo del login (entrega el token de la sesion, dura 8 horas)
 //   POST /v1/login/verificar   (sin token)
@@ -275,8 +276,7 @@ package controllers
 //   Bloqueo por intentos fallidos ...... 15 minutos tras 5 intentos
 //   Duracion de la sesion (token) ...... 8 horas (helpers/token.go)
 //
-// Correos: salen por Gmail si existen api_mid/credentials/credentials.json y
-// api_mid/token/token.json. Sin ellos, en modo dev el codigo sale en la consola
-// del MID. Si Gmail deja de enviar (pasa cada 7 dias mientras la app de Google
-// esta "en prueba"): borrar token/token.json, arrancar el MID y autorizar otra vez.
+// Correos: salen por el SMTP de Gmail con SMTP_USUARIO y SMTP_CLAVE del .env
+// (ver helpers/correo.go). Los codigos se piden solo con CODIGOS_POR_CORREO=true.
+// Sin cuenta de Gmail, en modo dev el correo sale en la consola del MID.
 // ============================================================================

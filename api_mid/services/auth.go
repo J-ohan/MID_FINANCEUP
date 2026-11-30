@@ -274,7 +274,7 @@ func ultimoCodigo(idUsuario int, proposito string, soloActivos bool) (models.Cod
 	return codigos[0], true, nil
 }
 
-// crearCodigo genera un codigo de 6 numeros, lo guarda cifrado y lo envia por Gmail.
+// crearCodigo genera un codigo de 6 numeros, lo guarda cifrado y lo envia por correo (SMTP de Gmail).
 func crearCodigo(usuario models.Usuario, proposito string, minutos int) error {
 
 	ahora := time.Now().UTC()
@@ -444,6 +444,16 @@ func borrarUsuario(idUsuario int) {
 
 	for _, asignacion := range asignaciones {
 		helpers.Borrar(fmt.Sprintf("%s/usuario_rol/%d", helpers.UrlCrudAuth, asignacion.Id))
+	}
+
+	// Los codigos que se alcanzaron a crear (por ejemplo, el del registro cuando
+	// el correo no sale) tambien se borran: la base no deja borrar un usuario
+	// que todavia tiene codigos (ON DELETE RESTRICT) y el correo quedaria ocupado.
+	var codigos []models.CodigoVerificacion
+	helpers.ConsultarLista(fmt.Sprintf("%s/codigo_verificacion?query=id_usuario:%d&limit=1000", helpers.UrlCrudAuth, idUsuario), &codigos)
+
+	for _, codigo := range codigos {
+		helpers.Borrar(fmt.Sprintf("%s/codigo_verificacion/%d", helpers.UrlCrudAuth, codigo.Id))
 	}
 
 	helpers.Borrar(fmt.Sprintf("%s/usuario/%d", helpers.UrlCrudAuth, idUsuario))
@@ -618,12 +628,18 @@ func Registrar(datos models.DatosRegistro) (map[string]interface{}, error) {
 			borrarUsuario(nuevoUsuario.Id)
 			return nil, err
 		}
+		// La bienvenida llega despues, cuando confirme el correo (VerificarCodigo),
+		// asi no le llegan dos correos al mismo tiempo
 		return map[string]interface{}{
 			"mensaje":         "Te enviamos un codigo a tu correo para confirmar la cuenta",
 			"requiere_codigo": true,
 			"id_usuario":      nuevoUsuario.Id,
 		}, nil
 	}
+
+	// Sin codigos la cuenta queda lista ya: la bienvenida sale de una vez
+	// (en segundo plano: el registro no espera a que salga el correo)
+	go EnviarBienvenida(nuevoUsuario)
 
 	// Dejar la sesion iniciada (la pagina entra directo despues del registro)
 	sesion, err := sesionIniciada(nuevoUsuario)
@@ -713,7 +729,7 @@ func crearCuenta(datos models.DatosRegistro) (models.Usuario, error) {
 }
 
 // IniciarSesion (paso 1): valida correo y clave y envia el codigo al correo.
-// El administrador no necesita codigo: con la clave correcta recibe la sesion.
+// Todos los roles, incluido el administrador, reciben el codigo.
 // Con CODIGOS_POR_CORREO apagado, nadie lo necesita.
 // Si la cuenta no ha confirmado el correo, el codigo sirve para confirmarlo.
 // Bloquea 15 minutos tras 5 intentos fallidos (tambien al admin).
@@ -769,13 +785,10 @@ func IniciarSesion(datos models.DatosLogin) (map[string]interface{}, error) {
 		return nil, err
 	}
 
-	// Entra directo, sin codigo al correo: el administrador siempre,
-	// y todos mientras los codigos esten apagados (CODIGOS_POR_CORREO)
-	roles, err := rolesDelUsuario(usuario.Id)
-	if err != nil {
-		return nil, err
-	}
-	if rolPrincipal(roles) == "admin" || !codigosPorCorreo() {
+	// Todos los roles (usuario y admin) entran con codigo: el admin es la cuenta
+	// con mas poder, por eso tambien necesita el segundo paso de seguridad.
+	// Solo si los codigos estan apagados (CODIGOS_POR_CORREO) se entra directo.
+	if !codigosPorCorreo() {
 		sesion, err := sesionIniciada(usuario)
 		if err != nil {
 			return nil, err
@@ -832,6 +845,9 @@ func VerificarCodigo(datos models.DatosCodigo) (map[string]interface{}, error) {
 		if err := helpers.Actualizar(fmt.Sprintf("%s/usuario/%d", helpers.UrlCrudAuth, usuario.Id), usuario); err != nil {
 			return nil, err
 		}
+
+		// Ya confirmo su correo: ahora si le llega la bienvenida (en segundo plano)
+		go EnviarBienvenida(usuario)
 	}
 
 	return sesionIniciada(usuario)
