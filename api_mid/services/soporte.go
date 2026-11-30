@@ -294,6 +294,11 @@ func ResponderPqr(idPqr int, datos models.DatosRespuestaPqr, idUsuario int) (map
 		return nil, err
 	}
 
+	// Si respondio el asesor, se le avisa por correo al dueno (en segundo plano)
+	if datos.Autor != "Usuario" {
+		go AvisarRespuestaPqr(pqr, datos.Mensaje)
+	}
+
 	// 3. Actualizar la PQR: estado, progreso y ultimo mensaje del asesor
 	if datos.Estado != "" {
 		if estado, existe := buscarEstado(datos.Estado); existe {
