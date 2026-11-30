@@ -81,6 +81,33 @@ func (c *NegocioController) GetSolicitudesUsuario() {
 	helpers.Responder(&c.Controller, http.StatusOK, resultado)
 }
 
+// PUT /v1/admin/solicitudes-credito/:id  (aprobar o rechazar; body: {"estado": "aprobado"})
+func (c *NegocioController) PutEstadoSolicitud() {
+
+	id, err := helpers.LeerId(&c.Controller)
+	if err != nil {
+		helpers.ResponderError(&c.Controller, err)
+		return
+	}
+
+	var datos models.DatosEstadoSolicitud
+	if err := helpers.LeerBody(&c.Controller, &datos); err != nil {
+		helpers.ResponderError(&c.Controller, err)
+		return
+	}
+
+	// Quien decide sale del token (el filtro ya reviso el permiso alianzas.aprobar)
+	token, _ := helpers.TokenDeLaSesion(&c.Controller)
+
+	resultado, err := services.CambiarEstadoSolicitud(id, token.IdUsuario, datos)
+	if err != nil {
+		helpers.ResponderError(&c.Controller, err)
+		return
+	}
+
+	helpers.Responder(&c.Controller, http.StatusOK, resultado)
+}
+
 // GET /v1/admin/solicitudes-credito
 func (c *NegocioController) GetSolicitudesAdmin() {
 

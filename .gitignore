@@ -10,3 +10,4 @@ api_mid/swagger/
 api_mid/credentials/
 api_mid/token/
 .env.example
+CLAUDE.md

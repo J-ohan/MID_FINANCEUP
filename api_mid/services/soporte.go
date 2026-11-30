@@ -50,6 +50,31 @@ func buscarEstado(nombre string) (models.EstadoPqr, bool) {
 	return estados[0], true
 }
 
+// PreguntasFrecuentes devuelve las preguntas activas, en el orden de la base.
+// Las usan el centro de ayuda y la linea de ayuda (no necesitan sesion).
+func PreguntasFrecuentes() ([]map[string]interface{}, error) {
+
+	var preguntas []models.PreguntaFrecuente
+
+	url := helpers.UrlCrudSoporte + "/pregunta_frecuente?query=activo:true&sortby=orden&order=asc&limit=1000"
+	if err := helpers.ConsultarLista(url, &preguntas); err != nil {
+		return nil, err
+	}
+
+	lista := []map[string]interface{}{}
+	for _, p := range preguntas {
+		lista = append(lista, map[string]interface{}{
+			"id":         p.Id,
+			"categoria":  p.Categoria,
+			"pregunta":   p.Pregunta,
+			"respuesta":  p.Respuesta,
+			"lecturaMin": p.LecturaMinutos,
+		})
+	}
+
+	return lista, nil
+}
+
 func RadicarPqr(datos models.DatosPqr) (map[string]interface{}, error) {
 
 	// 1. Validar
@@ -141,16 +166,18 @@ func PqrUsuario(idUsuario int) ([]map[string]interface{}, error) {
 
 	for _, pqr := range pqrs {
 		lista = append(lista, map[string]interface{}{
-			"id_pqr":         pqr.Id,
-			"radicado":       pqr.Radicado,
-			"titulo":         pqr.Titulo,
-			"tipo":           pqr.Tipo,
-			"categoria":      pqr.Categoria,
-			"prioridad":      pqr.Prioridad,
-			"estado":         estados[pqr.IdEstado.Id],
-			"progreso":       pqr.Progreso,
-			"descripcion":    pqr.Descripcion,
-			"fecha_creacion": pqr.FechaCreacion,
+			"id_pqr":               pqr.Id,
+			"radicado":             pqr.Radicado,
+			"titulo":               pqr.Titulo,
+			"tipo":                 pqr.Tipo,
+			"categoria":            pqr.Categoria,
+			"prioridad":            pqr.Prioridad,
+			"estado":               estados[pqr.IdEstado.Id],
+			"progreso":             pqr.Progreso,
+			"descripcion":          pqr.Descripcion,
+			"asesor":               pqr.Asesor,
+			"fecha_creacion":       pqr.FechaCreacion,
+			"ultima_actualizacion": pqr.FechaModificacion,
 		})
 	}
 
@@ -167,7 +194,7 @@ func VerPqr(radicado string, idUsuario int) (map[string]interface{}, error) {
 	}
 
 	// Si la PQR es de otro usuario se responde como si no existiera
-	if len(pqrs) == 0 || (idUsuario > 0 && pqrs[0].IdUsuario != idUsuario) {
+	if len(pqrs) == 0 || !pqrs[0].Activo || (idUsuario > 0 && pqrs[0].IdUsuario != idUsuario) {
 		return nil, helpers.NuevoError(http.StatusNotFound, "No existe una PQR con ese radicado")
 	}
 
@@ -267,6 +294,11 @@ func ResponderPqr(idPqr int, datos models.DatosRespuestaPqr, idUsuario int) (map
 		return nil, err
 	}
 
+	// Si respondio el asesor, se le avisa por correo al dueno (en segundo plano)
+	if datos.Autor != "Usuario" {
+		go AvisarRespuestaPqr(pqr, datos.Mensaje)
+	}
+
 	// 3. Actualizar la PQR: estado, progreso y ultimo mensaje del asesor
 	if datos.Estado != "" {
 		if estado, existe := buscarEstado(datos.Estado); existe {
@@ -286,6 +318,30 @@ func ResponderPqr(idPqr int, datos models.DatosRespuestaPqr, idUsuario int) (map
 	helpers.Actualizar(direccion, pqr)
 
 	return map[string]interface{}{"mensaje": "Respuesta guardada", "radicado": pqr.Radicado, "progreso": pqr.Progreso}, nil
+}
+
+// EliminarPqr la quita del panel y de la lista del usuario (activo = false).
+// No se borra de la base para conservar el registro del caso.
+func EliminarPqr(idPqr int) (map[string]interface{}, error) {
+
+	var pqr models.Pqr
+	direccion := fmt.Sprintf("%s/pqr/%d", helpers.UrlCrudSoporte, idPqr)
+
+	if err := helpers.ConsultarUno(direccion, &pqr, "La PQR no existe"); err != nil {
+		return nil, err
+	}
+
+	if pqr.Id == 0 || !pqr.Activo {
+		return nil, helpers.NuevoError(http.StatusNotFound, "La PQR no existe")
+	}
+
+	pqr.Activo = false
+
+	if err := helpers.Actualizar(direccion, pqr); err != nil {
+		return nil, err
+	}
+
+	return map[string]interface{}{"mensaje": "PQR eliminada", "radicado": pqr.Radicado}, nil
 }
 
 // PqrAdmin: todas las PQR con su estado y el nombre del usuario.
@@ -313,15 +369,18 @@ func PqrAdmin() ([]map[string]interface{}, error) {
 
 	for _, pqr := range pqrs {
 		lista = append(lista, map[string]interface{}{
-			"id_pqr":         pqr.Id,
-			"radicado":       pqr.Radicado,
-			"titulo":         pqr.Titulo,
-			"tipo":           pqr.Tipo,
-			"prioridad":      pqr.Prioridad,
-			"estado":         estados[pqr.IdEstado.Id],
-			"progreso":       pqr.Progreso,
-			"usuario":        nombres[pqr.IdUsuario],
-			"fecha_creacion": pqr.FechaCreacion,
+			"id_pqr":               pqr.Id,
+			"radicado":             pqr.Radicado,
+			"titulo":               pqr.Titulo,
+			"tipo":                 pqr.Tipo,
+			"prioridad":            pqr.Prioridad,
+			"estado":               estados[pqr.IdEstado.Id],
+			"categoria":            pqr.Categoria,
+			"progreso":             pqr.Progreso,
+			"asesor":               pqr.Asesor,
+			"usuario":              nombres[pqr.IdUsuario],
+			"fecha_creacion":       pqr.FechaCreacion,
+			"ultima_actualizacion": pqr.FechaModificacion,
 		})
 	}
 

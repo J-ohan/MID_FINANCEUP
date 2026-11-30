@@ -11,6 +11,14 @@ type EstadoPqr struct {
 	Nombre string `json:"Nombre"`
 }
 
+type PreguntaFrecuente struct {
+	Id             int    `json:"Id"`
+	Categoria      string `json:"Categoria"`
+	Pregunta       string `json:"Pregunta"`
+	Respuesta      string `json:"Respuesta"`
+	LecturaMinutos int    `json:"LecturaMinutos"`
+}
+
 type Pqr struct {
 	Id                int       `json:"Id"`
 	IdUsuario         int       `json:"IdUsuario"`
@@ -83,4 +91,13 @@ type DatosRespuestaPqr struct {
 	Mensaje   string `json:"mensaje"`
 	Estado    string `json:"estado"`
 	Progreso  int    `json:"progreso"`
+}
+
+// Registro de actividad como lo devuelve el CRUD (con fecha)
+type ActividadLeida struct {
+	Id             int       `json:"Id"`
+	IdUsuario      *int      `json:"IdUsuario"`
+	TipoActividad  string    `json:"TipoActividad"`
+	Descripcion    string    `json:"Descripcion"`
+	FechaActividad time.Time `json:"FechaActividad"`
 }

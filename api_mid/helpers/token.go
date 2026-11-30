@@ -35,9 +35,11 @@ const (
 type DatosToken struct {
 	IdUsuario int    `json:"sub"`
 	Rol       string `json:"rol"`
-	Emitido   int64  `json:"iat"`
-	Expira    int64  `json:"exp"`
-	Id        string `json:"jti"` // id unico, para poder cerrar esa sesion
+	// Permisos del panel que dan sus roles ("usuarios.ver", ...). Se leen al iniciar sesion.
+	Permisos []string `json:"permisos,omitempty"`
+	Emitido  int64    `json:"iat"`
+	Expira   int64    `json:"exp"`
+	Id       string   `json:"jti"` // id unico, para poder cerrar esa sesion
 }
 
 var (
@@ -69,14 +71,14 @@ func CargarSeguridad() {
 	})
 }
 
-// CrearToken arma el token de la sesion (dura 8 horas).
-func CrearToken(idUsuario int, rol string) (string, error) {
-	return crearTokenCon(idUsuario, rol, DuracionToken)
+// CrearToken arma el token de la sesion (dura 8 horas) con el rol y los permisos del panel.
+func CrearToken(idUsuario int, rol string, permisos []string) (string, error) {
+	return crearTokenCon(idUsuario, rol, permisos, DuracionToken)
 }
 
 // CrearTokenVerificacion arma el token temporal del paso 2 del login.
 func CrearTokenVerificacion(idUsuario int) (string, error) {
-	return crearTokenCon(idUsuario, RolVerificacion, DuracionTokenVerificacion)
+	return crearTokenCon(idUsuario, RolVerificacion, nil, DuracionTokenVerificacion)
 }
 
 // LeerTokenVerificacion revisa el token temporal y devuelve el id del usuario.
@@ -91,7 +93,7 @@ func LeerTokenVerificacion(token string) (int, error) {
 }
 
 // crearTokenCon arma y firma un token con el rol y la duracion que se pidan.
-func crearTokenCon(idUsuario int, rol string, duracion time.Duration) (string, error) {
+func crearTokenCon(idUsuario int, rol string, permisos []string, duracion time.Duration) (string, error) {
 
 	CargarSeguridad()
 
@@ -103,6 +105,7 @@ func crearTokenCon(idUsuario int, rol string, duracion time.Duration) (string, e
 	datos, err := json.Marshal(DatosToken{
 		IdUsuario: idUsuario,
 		Rol:       rol,
+		Permisos:  permisos,
 		Emitido:   ahora.Unix(),
 		Expira:    ahora.Add(duracion).Unix(),
 		Id:        hex.EncodeToString(idUnico),

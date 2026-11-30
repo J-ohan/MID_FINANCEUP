@@ -5,6 +5,7 @@ import (
 	"math"
 	"net/http"
 	"strings"
+	"time"
 
 	"api_mid_financeup/helpers"
 	"api_mid_financeup/models"
@@ -21,6 +22,7 @@ func datosOferta(producto models.ProductoCrediticio, banco models.Banco, textos 
 	return map[string]interface{}{
 		"id":             producto.Id,
 		"slug":           producto.Slug,
+		"id_aliado":      banco.Id,
 		"aliado":         banco.NombreBanco,
 		"tipo":           banco.TipoAliado,
 		"logo_texto":     banco.LogoTexto,
@@ -32,7 +34,9 @@ func datosOferta(producto models.ProductoCrediticio, banco models.Banco, textos 
 		"familia":        producto.Familia,
 		"beneficio":      producto.Beneficio,
 		"tasa_desde":     producto.TasaMinima,
+		"monto_minimo":   producto.MontoMinimo,
 		"monto_maximo":   producto.MontoMaximo,
+		"plazo_minimo":   producto.PlazoMinimo,
 		"plazo_maximo":   producto.PlazoMaximo,
 		"aprobacion":     producto.TiempoAprobacion,
 		"calificacion":   producto.Calificacion,
@@ -47,7 +51,8 @@ func datosOferta(producto models.ProductoCrediticio, banco models.Banco, textos 
 	}
 }
 
-// Ofertas: productos + su aliado + etiquetas, perfiles y requisitos.
+// Ofertas: productos + su aliado + etiquetas, perfiles, requisitos,
+// caracteristicas y tarifas (la pagina las muestra en la tarjeta y en el comparativo).
 func Ofertas() ([]map[string]interface{}, error) {
 
 	// 1. Productos activos, bancos y detalles
@@ -67,7 +72,13 @@ func Ofertas() ([]map[string]interface{}, error) {
 		return nil, err
 	}
 
-	// 2. Guardar bancos por id y detalles por producto y tipo
+	var tarifas []models.ProductoTarifa
+
+	if err := helpers.ConsultarLista(helpers.UrlCrudNegocio+"/producto_tarifa?query=activo:true&sortby=Orden&order=asc&limit=10000", &tarifas); err != nil {
+		return nil, err
+	}
+
+	// 2. Guardar bancos por id; detalles y tarifas por producto
 	bancoPorId := map[int]models.Banco{}
 	for _, banco := range bancos {
 		bancoPorId[banco.Id] = banco
@@ -84,11 +95,21 @@ func Ofertas() ([]map[string]interface{}, error) {
 		textos[idProducto][detalle.Tipo] = append(textos[idProducto][detalle.Tipo], detalle.Texto)
 	}
 
+	tarifasPorProducto := map[int][]map[string]interface{}{}
+
+	for _, tarifa := range tarifas {
+		idProducto := tarifa.IdProducto.Id
+		tarifasPorProducto[idProducto] = append(tarifasPorProducto[idProducto], map[string]interface{}{"concepto": tarifa.Concepto, "valor": tarifa.Valor})
+	}
+
 	// 3. Unir todo
 	ofertas := []map[string]interface{}{}
 
 	for _, producto := range productos {
-		ofertas = append(ofertas, datosOferta(producto, bancoPorId[producto.IdBanco.Id], textos[producto.Id]))
+		oferta := datosOferta(producto, bancoPorId[producto.IdBanco.Id], textos[producto.Id])
+		oferta["caracteristicas"] = textos[producto.Id]["caracteristica"]
+		oferta["tarifas"] = tarifasPorProducto[producto.Id]
+		ofertas = append(ofertas, oferta)
 	}
 
 	return ofertas, nil
@@ -159,8 +180,6 @@ func FichaOferta(id int) (map[string]interface{}, error) {
 
 	// 5. Armar la ficha
 	ficha := datosOferta(producto, banco, textos)
-	ficha["monto_minimo"] = producto.MontoMinimo
-	ficha["plazo_minimo"] = producto.PlazoMinimo
 	ficha["caracteristicas"] = textos["caracteristica"]
 	ficha["documentos"] = textos["documento"]
 	ficha["tarifas"] = listaTarifas
@@ -247,11 +266,16 @@ func RadicarSolicitud(datos models.DatosSolicitudCredito) (map[string]interface{
 	RegistrarActividad(datos.IdUsuario, "CREAR_SOLICITUD", fmt.Sprintf("Solicitud %s de %s por %.0f", solicitud.Radicado, producto.NombreProducto, datos.Monto), "negocio.lead")
 
 	// 7. Cuota fija: cuota = monto * i / (1 - (1 + i)^-meses), con i = tasa anual / 12 / 100
-	cuota := datos.Monto / float64(datos.PlazoMeses)
+	// Los productos sin plazo (cuentas de ahorro) no tienen cuota
+	cuota := 0.0
 
-	i := producto.TasaMinima / 12 / 100
-	if i > 0 {
-		cuota = datos.Monto * i / (1 - math.Pow(1+i, float64(-datos.PlazoMeses)))
+	if datos.PlazoMeses > 0 {
+		cuota = datos.Monto / float64(datos.PlazoMeses)
+
+		i := producto.TasaMinima / 12 / 100
+		if i > 0 {
+			cuota = datos.Monto * i / (1 - math.Pow(1+i, float64(-datos.PlazoMeses)))
+		}
 	}
 
 	return map[string]interface{}{
@@ -263,6 +287,50 @@ func RadicarSolicitud(datos models.DatosSolicitudCredito) (map[string]interface{
 		"cuota_estimada": math.Round(cuota*100) / 100,
 		"estado":         "En estudio",
 		"asesor":         nombreAsesor,
+	}, nil
+}
+
+// CambiarEstadoSolicitud: el panel aprueba o rechaza una solicitud de credito
+// (permiso alianzas.aprobar). Solo se decide sobre las que siguen en estudio.
+func CambiarEstadoSolicitud(idSolicitud int, idRevisor int, datos models.DatosEstadoSolicitud) (map[string]interface{}, error) {
+
+	estado := strings.TrimSpace(datos.Estado)
+	if estado != "aprobado" && estado != "rechazado" {
+		return nil, helpers.NuevoError(http.StatusBadRequest, "El estado debe ser aprobado o rechazado")
+	}
+
+	var solicitud models.Lead
+	url := fmt.Sprintf("%s/lead/%d", helpers.UrlCrudNegocio, idSolicitud)
+
+	if err := helpers.ConsultarUno(url, &solicitud, "La solicitud no existe"); err != nil {
+		return nil, err
+	}
+	if !solicitud.Activo {
+		return nil, helpers.NuevoError(http.StatusNotFound, "La solicitud no existe")
+	}
+
+	// Ya decidida o cancelada: no se cambia
+	if solicitud.EstadoLead != "nuevo" && solicitud.EstadoLead != "contactado" && solicitud.EstadoLead != "en_proceso" {
+		return nil, helpers.NuevoError(http.StatusConflict, "La solicitud ya fue "+solicitud.EstadoLead)
+	}
+
+	solicitud.EstadoLead = estado
+	solicitud.FechaContacto = time.Now().UTC()
+	if observaciones := strings.TrimSpace(datos.Observaciones); observaciones != "" {
+		solicitud.Observaciones = observaciones
+	}
+
+	if err := helpers.Actualizar(url, solicitud); err != nil {
+		return nil, err
+	}
+
+	RegistrarActividad(solicitud.IdUsuario, "ESTADO_SOLICITUD",
+		fmt.Sprintf("Solicitud %s %s por el usuario con id %d", solicitud.Radicado, estado, idRevisor), "negocio.lead")
+
+	return map[string]interface{}{
+		"id_solicitud": solicitud.Id,
+		"radicado":     solicitud.Radicado,
+		"estado":       estado,
 	}, nil
 }
 
