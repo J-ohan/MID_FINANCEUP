@@ -68,7 +68,13 @@ func (c *EducacionController) DeleteCursoAdmin() {
 	helpers.Responder(&c.Controller, http.StatusOK, resultado)
 }
 
+// GET /v1/admin/instructores  (activos; con ?todos=true tambien los retirados)
 func (c *EducacionController) GetInstructoresAdmin() {
+	if c.GetString("todos") == "true" {
+		resultado, err := services.InstructoresAdmin()
+		c.contestar(200, resultado, err)
+		return
+	}
 	resultado, err := services.InstructoresActivos()
 	if err != nil {
 		helpers.ResponderError(&c.Controller, err)

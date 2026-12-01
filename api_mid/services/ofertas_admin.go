@@ -21,22 +21,6 @@ import (
 // Familias que acepta la tabla negocio.producto_crediticio
 var familiasOferta = map[string]bool{"creditos": true, "tarjetas": true, "ahorro": true, "comercios": true}
 
-// AliadosAdmin devuelve los bancos activos para el selector del formulario.
-func AliadosAdmin() ([]map[string]interface{}, error) {
-
-	var bancos []models.Banco
-	if err := helpers.ConsultarLista(helpers.UrlCrudNegocio+"/banco?query=activo:true&sortby=NombreBanco&order=asc&limit=1000", &bancos); err != nil {
-		return nil, err
-	}
-
-	lista := []map[string]interface{}{}
-	for _, banco := range bancos {
-		lista = append(lista, map[string]interface{}{"id": banco.Id, "nombre": banco.NombreBanco, "tipo": banco.TipoAliado})
-	}
-
-	return lista, nil
-}
-
 // CrearOferta guarda un producto nuevo para un aliado.
 func CrearOferta(datos models.DatosOfertaAdmin) (map[string]interface{}, error) {
 
@@ -163,6 +147,10 @@ func validarOferta(datos *models.DatosOfertaAdmin) (models.Banco, error) {
 		datos.CtaPrimaria = "Solicitar"
 	}
 
+	if err := validarFicha(datos); err != nil {
+		return banco, err
+	}
+
 	if err := helpers.ConsultarUno(fmt.Sprintf("%s/banco/%d", helpers.UrlCrudNegocio, datos.IdAliado), &banco, "El aliado no existe"); err != nil {
 		return banco, err
 	}
@@ -171,7 +159,41 @@ func validarOferta(datos *models.DatosOfertaAdmin) (models.Banco, error) {
 		return banco, helpers.NuevoError(http.StatusNotFound, "El aliado no existe")
 	}
 
+	if !banco.Activo {
+		return banco, helpers.NuevoError(http.StatusBadRequest, "El aliado esta retirado: reactivalo antes de publicarle ofertas")
+	}
+
 	return banco, nil
+}
+
+// validarFicha revisa la promesa, la calificacion, los usuarios, la
+// compatibilidad y la foto. Los que no llegan se dejan como estaban.
+func validarFicha(datos *models.DatosOfertaAdmin) error {
+
+	if datos.Promesa != nil {
+		*datos.Promesa = strings.TrimSpace(*datos.Promesa)
+		if utf8.RuneCountInString(*datos.Promesa) > 200 {
+			return helpers.NuevoError(http.StatusBadRequest, "La promesa puede tener maximo 200 letras")
+		}
+	}
+
+	if datos.UrlImagen != nil {
+		*datos.UrlImagen = strings.TrimSpace(*datos.UrlImagen)
+	}
+
+	if datos.Calificacion != nil && (*datos.Calificacion < 0 || *datos.Calificacion > 5) {
+		return helpers.NuevoError(http.StatusBadRequest, "La calificacion debe estar entre 0 y 5")
+	}
+
+	if datos.Usuarios != nil && *datos.Usuarios < 0 {
+		return helpers.NuevoError(http.StatusBadRequest, "Los usuarios no pueden ser negativos")
+	}
+
+	if datos.Compatibilidad != nil && (*datos.Compatibilidad < 0 || *datos.Compatibilidad > 100) {
+		return helpers.NuevoError(http.StatusBadRequest, "La compatibilidad debe estar entre 0 y 100")
+	}
+
+	return nil
 }
 
 // pasarDatos copia lo que llena el admin en el producto.
@@ -191,6 +213,22 @@ func pasarDatos(producto *models.ProductoCrediticio, datos models.DatosOfertaAdm
 	producto.CtaPrimaria = datos.CtaPrimaria
 	producto.CtaSecundaria = datos.CtaSecundaria
 	producto.Destacada = datos.Destacada
+
+	if datos.Promesa != nil {
+		producto.Promesa = *datos.Promesa
+	}
+	if datos.Calificacion != nil {
+		producto.Calificacion = *datos.Calificacion
+	}
+	if datos.Usuarios != nil {
+		producto.Usuarios = *datos.Usuarios
+	}
+	if datos.Compatibilidad != nil {
+		producto.Compatibilidad = *datos.Compatibilidad
+	}
+	if datos.UrlImagen != nil {
+		producto.UrlImagen = *datos.UrlImagen
+	}
 
 	// La tasa maxima no puede quedar por debajo de la minima
 	if producto.TasaMaxima != nil && producto.TasaMinima != nil && *producto.TasaMaxima < *producto.TasaMinima {

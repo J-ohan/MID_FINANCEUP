@@ -412,6 +412,25 @@ func CompletarLeccion(idLeccion int, idUsuario int) (map[string]interface{}, err
 		return nil, err
 	}
 
+	// Un quiz con preguntas solo se completa aprobando el cuestionario
+	if leccion.Tipo == "quiz" {
+		preguntas, err := preguntasDeLeccion(idLeccion, true)
+		if err != nil {
+			return nil, err
+		}
+		if len(preguntas) > 0 {
+			return nil, helpers.NuevoError(http.StatusBadRequest, "Esta evaluación se completa respondiendo el cuestionario")
+		}
+	}
+
+	return marcarLeccionEducacion(leccion, idUsuario)
+}
+
+// marcarLeccionEducacion guarda la leccion como completada y recalcula el % del curso.
+// La usan CompletarLeccion y ResponderQuiz (cuando se aprueba).
+func marcarLeccionEducacion(leccion models.Leccion, idUsuario int) (map[string]interface{}, error) {
+
+	idLeccion := leccion.Id
 	idCurso := leccion.IdModulo.Id
 	ahora := time.Now().UTC()
 
