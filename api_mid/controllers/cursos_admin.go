@@ -67,3 +67,150 @@ func (c *EducacionController) DeleteCursoAdmin() {
 
 	helpers.Responder(&c.Controller, http.StatusOK, resultado)
 }
+
+// GET /v1/admin/instructores  (activos; con ?todos=true tambien los retirados)
+func (c *EducacionController) GetInstructoresAdmin() {
+	if c.GetString("todos") == "true" {
+		resultado, err := services.InstructoresAdmin()
+		c.contestar(200, resultado, err)
+		return
+	}
+	resultado, err := services.InstructoresActivos()
+	if err != nil {
+		helpers.ResponderError(&c.Controller, err)
+		return
+	}
+	helpers.Responder(&c.Controller, 200, resultado)
+}
+
+func (c *EducacionController) GetLeccionesAdmin() {
+	id, err := helpers.LeerId(&c.Controller)
+	if err != nil {
+		helpers.ResponderError(&c.Controller, err)
+		return
+	}
+	resultado, err := services.LeccionesAdmin(id)
+	if err != nil {
+		helpers.ResponderError(&c.Controller, err)
+		return
+	}
+	helpers.Responder(&c.Controller, 200, resultado)
+}
+
+func (c *EducacionController) GetDetallesAdmin() {
+	id, err := helpers.LeerId(&c.Controller)
+	if err != nil {
+		helpers.ResponderError(&c.Controller, err)
+		return
+	}
+	resultado, err := services.DetallesAdmin(id)
+	if err != nil {
+		helpers.ResponderError(&c.Controller, err)
+		return
+	}
+	helpers.Responder(&c.Controller, 200, resultado)
+}
+
+func (c *EducacionController) PostLeccionAdmin() {
+	id, err := helpers.LeerId(&c.Controller)
+	if err != nil {
+		helpers.ResponderError(&c.Controller, err)
+		return
+	}
+	datos := models.LeccionAdmin{Activo: true}
+	if err := helpers.LeerBody(&c.Controller, &datos); err != nil {
+		helpers.ResponderError(&c.Controller, err)
+		return
+	}
+	resultado, err := services.GuardarLeccionAdmin(id, 0, datos)
+	if err != nil {
+		helpers.ResponderError(&c.Controller, err)
+		return
+	}
+	helpers.Responder(&c.Controller, 201, resultado)
+}
+
+func (c *EducacionController) PutLeccionAdmin() {
+	id, err := helpers.LeerId(&c.Controller)
+	if err != nil {
+		helpers.ResponderError(&c.Controller, err)
+		return
+	}
+	datos := models.LeccionAdmin{Activo: true}
+	if err := helpers.LeerBody(&c.Controller, &datos); err != nil {
+		helpers.ResponderError(&c.Controller, err)
+		return
+	}
+	resultado, err := services.GuardarLeccionAdmin(0, id, datos)
+	if err != nil {
+		helpers.ResponderError(&c.Controller, err)
+		return
+	}
+	helpers.Responder(&c.Controller, 200, resultado)
+}
+
+func (c *EducacionController) DeleteLeccionAdmin() {
+	id, err := helpers.LeerId(&c.Controller)
+	if err != nil {
+		helpers.ResponderError(&c.Controller, err)
+		return
+	}
+	resultado, err := services.RetirarLeccionAdmin(id)
+	if err != nil {
+		helpers.ResponderError(&c.Controller, err)
+		return
+	}
+	helpers.Responder(&c.Controller, 200, resultado)
+}
+
+func (c *EducacionController) PostDetalleAdmin() {
+	id, err := helpers.LeerId(&c.Controller)
+	if err != nil {
+		helpers.ResponderError(&c.Controller, err)
+		return
+	}
+	datos := models.DetalleAdmin{Activo: true}
+	if err := helpers.LeerBody(&c.Controller, &datos); err != nil {
+		helpers.ResponderError(&c.Controller, err)
+		return
+	}
+	resultado, err := services.GuardarDetalleAdmin(id, 0, datos)
+	if err != nil {
+		helpers.ResponderError(&c.Controller, err)
+		return
+	}
+	helpers.Responder(&c.Controller, 201, resultado)
+}
+
+func (c *EducacionController) PutDetalleAdmin() {
+	id, err := helpers.LeerId(&c.Controller)
+	if err != nil {
+		helpers.ResponderError(&c.Controller, err)
+		return
+	}
+	datos := models.DetalleAdmin{Activo: true}
+	if err := helpers.LeerBody(&c.Controller, &datos); err != nil {
+		helpers.ResponderError(&c.Controller, err)
+		return
+	}
+	resultado, err := services.GuardarDetalleAdmin(0, id, datos)
+	if err != nil {
+		helpers.ResponderError(&c.Controller, err)
+		return
+	}
+	helpers.Responder(&c.Controller, 200, resultado)
+}
+
+func (c *EducacionController) DeleteDetalleAdmin() {
+	id, err := helpers.LeerId(&c.Controller)
+	if err != nil {
+		helpers.ResponderError(&c.Controller, err)
+		return
+	}
+	resultado, err := services.RetirarDetalleAdmin(id)
+	if err != nil {
+		helpers.ResponderError(&c.Controller, err)
+		return
+	}
+	helpers.Responder(&c.Controller, 200, resultado)
+}
