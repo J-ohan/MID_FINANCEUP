@@ -1,3 +1,5 @@
+// GUÍA: CONTROLLER de metas: GET/POST/PUT/DELETE /v1/metas y el abono.
+
 package finanzas
 
 import (

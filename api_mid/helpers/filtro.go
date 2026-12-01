@@ -1,3 +1,5 @@
+// GUÍA: HELPER: revisa el token y los permisos ANTES de cada ruta.
+
 package helpers
 
 import (

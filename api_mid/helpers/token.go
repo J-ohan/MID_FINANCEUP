@@ -1,3 +1,5 @@
+// GUÍA: HELPER: crea y lee el token de sesión (JWT).
+
 package helpers
 
 import (

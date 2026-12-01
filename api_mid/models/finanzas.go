@@ -1,3 +1,5 @@
+// GUÍA: MODELOS: forma de los datos de finanzas (qué campos llegan y se devuelven).
+
 package models
 
 import "time"

@@ -1,3 +1,5 @@
+// GUÍA: CONTROLLER de movimientos: GET/POST/PUT/DELETE /v1/movimientos.
+
 package finanzas
 
 import (
