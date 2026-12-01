@@ -15,6 +15,7 @@ type Escuela struct {
 }
 
 type Instructor struct {
+	Activo    bool
 	Id        int    `json:"Id"`
 	Nombre    string `json:"Nombre"`
 	Cargo     string `json:"Cargo"`
@@ -44,22 +45,32 @@ type ModuloEducativo struct {
 
 // DatosCursoAdmin es lo que manda el admin al crear o editar un curso.
 type DatosCursoAdmin struct {
-	IdEscuela   int    `json:"id_escuela"`
-	Titulo      string `json:"titulo"`
-	Descripcion string `json:"descripcion"`
-	Categoria   string `json:"categoria"`
-	Nivel       string `json:"nivel"`
-	Formato     string `json:"formato"`
-	Duracion    string `json:"duracion"`
+	IdInstructor      *int     `json:"id_instructor"`
+	UrlThumbnail      *string  `json:"url_thumbnail"`
+	OtorgaCertificado *bool    `json:"otorga_certificado"`
+	Estudiantes       *int     `json:"estudiantes"`
+	Calificacion      *float64 `json:"calificacion"`
+	IdEscuela         int      `json:"id_escuela"`
+	Titulo            string   `json:"titulo"`
+	Descripcion       string   `json:"descripcion"`
+	Categoria         string   `json:"categoria"`
+	Nivel             string   `json:"nivel"`
+	Formato           string   `json:"formato"`
+	Duracion          string   `json:"duracion"`
 }
 
 type ModuloDetalle struct {
-	Id    int    `json:"Id"`
-	Tipo  string `json:"Tipo"`
-	Texto string `json:"Texto"`
+	Orden    int
+	Activo   bool
+	IdModulo *Ref
+	Id       int    `json:"Id"`
+	Tipo     string `json:"Tipo"`
+	Texto    string `json:"Texto"`
 }
 
 type Leccion struct {
+	Activo          bool
+	Slug            string
 	Id              int    `json:"Id"`
 	IdModulo        *Ref   `json:"IdModulo"`
 	IdContenido     *Ref   `json:"IdContenido"`
@@ -113,4 +124,24 @@ type Certificado struct {
 type DatosUsuarioCurso struct {
 	IdUsuario int `json:"id_usuario"`
 	IdModulo  int `json:"id_modulo"`
+}
+
+type LeccionAdmin struct {
+	Id          int    `json:"id"`
+	IdContenido int    `json:"id_contenido"`
+	Titulo      string `json:"titulo"`
+	Tipo        string `json:"tipo"`
+	Resumen     string `json:"resumen"`
+	Cuerpo      string `json:"cuerpo"`
+	UrlVideo    string `json:"url_video"`
+	Minutos     int    `json:"minutos"`
+	Orden       int    `json:"orden"`
+	Activo      bool   `json:"activo"`
+}
+type DetalleAdmin struct {
+	Id     int    `json:"id"`
+	Tipo   string `json:"tipo"`
+	Texto  string `json:"texto"`
+	Orden  int    `json:"orden"`
+	Activo bool   `json:"activo"`
 }

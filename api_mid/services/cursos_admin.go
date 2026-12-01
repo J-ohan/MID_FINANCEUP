@@ -127,6 +127,21 @@ func validarCurso(datos *models.DatosCursoAdmin) error {
 		return helpers.NuevoError(http.StatusBadRequest, "La categoria debe ser fundamentos, credito, ahorro, deuda o fraude")
 	}
 
+	if datos.Calificacion != nil && (*datos.Calificacion < 0 || *datos.Calificacion > 5) {
+		return helpers.NuevoError(400, "La calificación debe estar entre 0 y 5")
+	}
+	if datos.Estudiantes != nil && *datos.Estudiantes < 0 {
+		return helpers.NuevoError(400, "La cantidad de estudiantes debe ser positiva o cero")
+	}
+	if datos.IdInstructor != nil && *datos.IdInstructor != 0 {
+		var instructor models.Instructor
+		if err := helpers.ConsultarUno(fmt.Sprintf("%s/instructor/%d", helpers.UrlCrudEducacion, *datos.IdInstructor), &instructor, "Instructor no encontrado"); err != nil {
+			return err
+		}
+		if !instructor.Activo {
+			return helpers.NuevoError(400, "El instructor está retirado")
+		}
+	}
 	var escuela models.Escuela
 	if err := helpers.ConsultarUno(fmt.Sprintf("%s/escuela/%d", helpers.UrlCrudEducacion, datos.IdEscuela), &escuela, "La escuela no existe"); err != nil {
 		return err
@@ -142,10 +157,199 @@ func validarCurso(datos *models.DatosCursoAdmin) error {
 // pasarDatosCurso copia lo que llena el admin en el curso.
 func pasarDatosCurso(curso *models.ModuloEducativo, datos models.DatosCursoAdmin) {
 	curso.IdEscuela = &models.Ref{Id: datos.IdEscuela}
+	if datos.IdInstructor != nil {
+		curso.IdInstructor = nil
+		if *datos.IdInstructor > 0 {
+			curso.IdInstructor = &models.Ref{Id: *datos.IdInstructor}
+		}
+	}
+	if datos.UrlThumbnail != nil {
+		curso.UrlThumbnail = strings.TrimSpace(*datos.UrlThumbnail)
+	}
+	if datos.OtorgaCertificado != nil {
+		curso.OtorgaCertificado = *datos.OtorgaCertificado
+	}
+	if datos.Estudiantes != nil {
+		curso.Estudiantes = *datos.Estudiantes
+	}
+	if datos.Calificacion != nil {
+		curso.Calificacion = *datos.Calificacion
+	}
 	curso.Titulo = datos.Titulo
 	curso.Descripcion = datos.Descripcion
 	curso.Categoria = datos.Categoria
 	curso.Nivel = datos.Nivel
 	curso.Formato = datos.Formato
 	curso.Duracion = datos.Duracion
+}
+
+func InstructoresActivos() ([]models.Instructor, error) {
+	lista := []models.Instructor{}
+	err := helpers.ConsultarListaEducacion(helpers.UrlCrudEducacion+"/instructor?query=activo:true&sortby=Nombre&order=asc&limit=-1", &lista)
+	return lista, err
+}
+
+func LeccionesAdmin(idCurso int) ([]models.LeccionAdmin, error) {
+	if _, err := buscarCursoActivo(idCurso); err != nil {
+		return nil, err
+	}
+	var lecciones []models.Leccion
+	if err := helpers.ConsultarListaEducacion(fmt.Sprintf("%s/leccion?query=id_modulo:%d&sortby=NumeroLeccion,Id&order=asc&limit=-1", helpers.UrlCrudEducacion, idCurso), &lecciones); err != nil {
+		return nil, err
+	}
+	lista := []models.LeccionAdmin{}
+	for _, leccion := range lecciones {
+		datos := models.LeccionAdmin{
+			Id: leccion.Id, Titulo: leccion.Titulo, Tipo: leccion.Tipo,
+			Resumen: leccion.Descripcion, UrlVideo: leccion.UrlVideo,
+			Minutos: leccion.DuracionMinutos, Orden: leccion.NumeroLeccion, Activo: leccion.Activo,
+		}
+		if leccion.IdContenido != nil {
+			var contenido models.Contenido
+			if err := helpers.ConsultarUno(fmt.Sprintf("%s/contenido/%d", helpers.UrlCrudEducacion, leccion.IdContenido.Id), &contenido, "Contenido no disponible"); err != nil {
+				return nil, err
+			}
+			datos.IdContenido = contenido.Id
+			datos.Cuerpo = contenido.Descripcion
+			if datos.UrlVideo == "" {
+				datos.UrlVideo = contenido.UrlVideo
+			}
+		}
+		lista = append(lista, datos)
+	}
+	return lista, nil
+}
+
+func buscarLeccion(id int) (models.Leccion, error) {
+	var leccion models.Leccion
+	err := helpers.ConsultarUno(fmt.Sprintf("%s/leccion/%d", helpers.UrlCrudEducacion, id), &leccion, "No se encontró la lección")
+	if err == nil && leccion.IdModulo == nil {
+		err = helpers.NuevoError(404, "No se encontró el curso de la lección")
+	}
+	return leccion, err
+}
+
+func GuardarLeccionAdmin(idCurso, id int, datos models.LeccionAdmin) (map[string]int, error) {
+	leccion := models.Leccion{IdModulo: &models.Ref{Id: idCurso}}
+	if id != 0 {
+		var err error
+		leccion, err = buscarLeccion(id)
+		if err != nil {
+			return nil, err
+		}
+		idCurso = leccion.IdModulo.Id
+	}
+	if _, err := buscarCursoActivo(idCurso); err != nil {
+		return nil, err
+	}
+	leccion.Titulo = strings.TrimSpace(datos.Titulo)
+	if leccion.Titulo == "" || utf8.RuneCountInString(leccion.Titulo) > 200 {
+		return nil, helpers.NuevoError(400, "Escribe un título de hasta 200 caracteres")
+	}
+	if datos.Tipo != "video" && datos.Tipo != "lectura" && datos.Tipo != "quiz" {
+		return nil, helpers.NuevoError(400, "El tipo debe ser video, lectura o quiz")
+	}
+	if datos.Minutos < 0 || datos.Orden < 1 {
+		return nil, helpers.NuevoError(400, "Los minutos deben ser cero o más y el orden empieza en uno")
+	}
+
+	leccion.Tipo = datos.Tipo
+	leccion.Descripcion = datos.Resumen
+	leccion.UrlVideo = strings.TrimSpace(datos.UrlVideo)
+	leccion.NumeroLeccion = datos.Orden
+	leccion.DuracionMinutos = datos.Minutos
+	leccion.Activo = datos.Activo
+	if id == 0 {
+		leccion.Slug = slugDisponible(fmt.Sprintf("curso-%d-clase-%d", idCurso, datos.Orden), helpers.UrlCrudEducacion+"/leccion")
+	}
+	registro := struct {
+		models.Leccion
+		Cuerpo string
+	}{leccion, datos.Cuerpo}
+	if id == 0 {
+		if err := helpers.Crear(helpers.UrlCrudEducacion+"/leccion", registro, &leccion); err != nil {
+			return nil, err
+		}
+	} else if err := helpers.Actualizar(fmt.Sprintf("%s/leccion/%d", helpers.UrlCrudEducacion, id), registro); err != nil {
+		return nil, err
+	}
+	return map[string]int{"id": leccion.Id}, nil
+}
+
+func RetirarLeccionAdmin(id int) (map[string]int, error) {
+	leccion, err := buscarLeccion(id)
+	if err != nil {
+		return nil, err
+	}
+	if _, err := buscarCursoActivo(leccion.IdModulo.Id); err != nil {
+		return nil, err
+	}
+	leccion.Activo = false
+	return map[string]int{"id": id}, guardar("leccion", id, leccion)
+}
+
+func DetallesAdmin(idCurso int) ([]models.DetalleAdmin, error) {
+	if _, err := buscarCursoActivo(idCurso); err != nil {
+		return nil, err
+	}
+	var filas []models.ModuloDetalle
+	if err := helpers.ConsultarListaEducacion(fmt.Sprintf("%s/modulo_detalle?query=id_modulo:%d&sortby=Orden,Id&order=asc&limit=-1", helpers.UrlCrudEducacion, idCurso), &filas); err != nil {
+		return nil, err
+	}
+	lista := []models.DetalleAdmin{}
+	for _, detalle := range filas {
+		lista = append(lista, models.DetalleAdmin{Id: detalle.Id, Tipo: detalle.Tipo, Texto: detalle.Texto, Orden: detalle.Orden, Activo: detalle.Activo})
+	}
+	return lista, nil
+}
+
+func buscarDetalle(id int) (models.ModuloDetalle, error) {
+	var detalle models.ModuloDetalle
+	err := helpers.ConsultarUno(fmt.Sprintf("%s/modulo_detalle/%d", helpers.UrlCrudEducacion, id), &detalle, "El detalle no existe")
+	if err == nil && detalle.IdModulo == nil {
+		err = helpers.NuevoError(404, "El detalle no tiene curso")
+	}
+	return detalle, err
+}
+
+func GuardarDetalleAdmin(idCurso, id int, datos models.DetalleAdmin) (map[string]int, error) {
+	detalle := models.ModuloDetalle{IdModulo: &models.Ref{Id: idCurso}}
+	if id != 0 {
+		var err error
+		detalle, err = buscarDetalle(id)
+		if err != nil {
+			return nil, err
+		}
+		idCurso = detalle.IdModulo.Id
+	}
+	if _, err := buscarCursoActivo(idCurso); err != nil {
+		return nil, err
+	}
+	detalle.Texto = strings.TrimSpace(datos.Texto)
+	if detalle.Texto == "" || utf8.RuneCountInString(detalle.Texto) > 255 || datos.Orden < 1 || (datos.Tipo != "aprendizaje" && datos.Tipo != "requisito") {
+		return nil, helpers.NuevoError(400, "Revisa el texto, el tipo y el orden del detalle")
+	}
+	detalle.Orden = datos.Orden
+	detalle.Tipo = datos.Tipo
+	detalle.Activo = datos.Activo
+	if id == 0 {
+		if err := helpers.Crear(helpers.UrlCrudEducacion+"/modulo_detalle", detalle, &detalle); err != nil {
+			return nil, err
+		}
+	} else if err := guardar("modulo_detalle", id, detalle); err != nil {
+		return nil, err
+	}
+	return map[string]int{"id": detalle.Id}, nil
+}
+
+func RetirarDetalleAdmin(id int) (map[string]int, error) {
+	detalle, err := buscarDetalle(id)
+	if err != nil {
+		return nil, err
+	}
+	if _, err := buscarCursoActivo(detalle.IdModulo.Id); err != nil {
+		return nil, err
+	}
+	detalle.Activo = false
+	return map[string]int{"id": id}, guardar("modulo_detalle", id, detalle)
 }

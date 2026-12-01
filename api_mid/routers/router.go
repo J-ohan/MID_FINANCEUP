@@ -46,6 +46,11 @@ func init() {
 	beego.Router("/v1/clase/:id/completar", &controllers.EducacionController{}, "post:PostCompletarLeccion")
 	beego.Router("/v1/progreso-educativo/:id", &controllers.EducacionController{}, "get:GetProgresoEducativo")
 	beego.Router("/v1/certificado", &controllers.EducacionController{}, "post:PostCertificado")
+	beego.Router("/v1/admin/detalles-curso/:id", &controllers.EducacionController{}, "put:PutDetalleAdmin;delete:DeleteDetalleAdmin")
+	beego.Router("/v1/admin/lecciones/:id", &controllers.EducacionController{}, "put:PutLeccionAdmin;delete:DeleteLeccionAdmin")
+	beego.Router("/v1/admin/cursos/:id/detalles", &controllers.EducacionController{}, "get:GetDetallesAdmin;post:PostDetalleAdmin")
+	beego.Router("/v1/admin/cursos/:id/lecciones", &controllers.EducacionController{}, "get:GetLeccionesAdmin;post:PostLeccionAdmin")
+	beego.Router("/v1/admin/instructores", &controllers.EducacionController{}, "get:GetInstructoresAdmin")
 	beego.Router("/v1/admin/cursos", &controllers.EducacionController{}, "post:PostCursoAdmin")
 	beego.Router("/v1/admin/cursos/:id", &controllers.EducacionController{}, "put:PutCursoAdmin;delete:DeleteCursoAdmin")
 
