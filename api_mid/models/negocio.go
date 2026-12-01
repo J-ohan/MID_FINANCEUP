@@ -16,30 +16,30 @@ type Banco struct {
 }
 
 type ProductoCrediticio struct {
-	Id               int     `json:"Id"`
-	IdBanco          *Ref    `json:"IdBanco"`
-	Slug             string  `json:"Slug"`
-	NombreProducto   string  `json:"NombreProducto"`
-	Familia          string  `json:"Familia"`
-	Beneficio        string  `json:"Beneficio"`
-	Descripcion      string  `json:"Descripcion"`
-	Promesa          string  `json:"Promesa"`
-	Vigencia         string  `json:"Vigencia"`
-	MontoMinimo      float64 `json:"MontoMinimo"`
-	MontoMaximo      float64 `json:"MontoMaximo"`
-	TasaMinima       float64 `json:"TasaMinima"`
-	TasaMaxima       float64 `json:"TasaMaxima"`
-	PlazoMinimo      int     `json:"PlazoMinimo"`
-	PlazoMaximo      int     `json:"PlazoMaximo"`
-	Requisitos       string  `json:"Requisitos"`
-	TiempoAprobacion string  `json:"TiempoAprobacion"`
-	Calificacion     float64 `json:"Calificacion"`
-	Usuarios         int     `json:"Usuarios"`
-	Compatibilidad   int     `json:"Compatibilidad"`
-	Destacada        bool    `json:"Destacada"`
-	CtaPrimaria      string  `json:"CtaPrimaria"`
-	CtaSecundaria    string  `json:"CtaSecundaria"`
-	Activo           bool    `json:"Activo"`
+	Id               int      `json:"Id"`
+	IdBanco          *Ref     `json:"IdBanco"`
+	Slug             string   `json:"Slug"`
+	NombreProducto   string   `json:"NombreProducto"`
+	Familia          string   `json:"Familia"`
+	Beneficio        *string  `json:"Beneficio"`
+	Descripcion      string   `json:"Descripcion"`
+	Promesa          string   `json:"Promesa"`
+	Vigencia         string   `json:"Vigencia"`
+	MontoMinimo      float64  `json:"MontoMinimo"`
+	MontoMaximo      float64  `json:"MontoMaximo"`
+	TasaMinima       *float64 `json:"TasaMinima"`
+	TasaMaxima       *float64 `json:"TasaMaxima"`
+	PlazoMinimo      int      `json:"PlazoMinimo"`
+	PlazoMaximo      int      `json:"PlazoMaximo"`
+	Requisitos       string   `json:"Requisitos"`
+	TiempoAprobacion string   `json:"TiempoAprobacion"`
+	Calificacion     float64  `json:"Calificacion"`
+	Usuarios         int      `json:"Usuarios"`
+	Compatibilidad   int      `json:"Compatibilidad"`
+	Destacada        bool     `json:"Destacada"`
+	CtaPrimaria      string   `json:"CtaPrimaria"`
+	CtaSecundaria    string   `json:"CtaSecundaria"`
+	Activo           bool     `json:"Activo"`
 }
 
 type ProductoDetalle struct {
@@ -114,18 +114,19 @@ type DatosSolicitudCredito struct {
 
 // Lo que manda el admin al crear o editar una oferta
 type DatosOfertaAdmin struct {
-	IdAliado      int     `json:"id_aliado"`
-	Categoria     string  `json:"categoria"`
-	Descripcion   string  `json:"descripcion"`
-	Familia       string  `json:"familia"`
-	TasaDesde     float64 `json:"tasa_desde"`
-	MontoMinimo   float64 `json:"monto_minimo"`
-	MontoMaximo   float64 `json:"monto_maximo"`
-	PlazoMinimo   int     `json:"plazo_minimo"`
-	PlazoMaximo   int     `json:"plazo_maximo"`
-	Aprobacion    string  `json:"aprobacion"`
-	Meta          string  `json:"meta"`
-	CtaPrimaria   string  `json:"cta_primaria"`
-	CtaSecundaria string  `json:"cta_secundaria"`
-	Destacada     bool    `json:"destacada"`
+	Beneficio     *string  `json:"beneficio"`
+	IdAliado      int      `json:"id_aliado"`
+	Categoria     string   `json:"categoria"`
+	Descripcion   string   `json:"descripcion"`
+	Familia       string   `json:"familia"`
+	TasaDesde     *float64 `json:"tasa_desde"`
+	MontoMinimo   float64  `json:"monto_minimo"`
+	MontoMaximo   float64  `json:"monto_maximo"`
+	PlazoMinimo   int      `json:"plazo_minimo"`
+	PlazoMaximo   int      `json:"plazo_maximo"`
+	Aprobacion    string   `json:"aprobacion"`
+	Meta          string   `json:"meta"`
+	CtaPrimaria   string   `json:"cta_primaria"`
+	CtaSecundaria string   `json:"cta_secundaria"`
+	Destacada     bool     `json:"destacada"`
 }

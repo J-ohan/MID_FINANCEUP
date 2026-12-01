@@ -265,29 +265,36 @@ func RadicarSolicitud(datos models.DatosSolicitudCredito) (map[string]interface{
 	// 6. Dejar registro de la actividad (crud_soporte)
 	RegistrarActividad(datos.IdUsuario, "CREAR_SOLICITUD", fmt.Sprintf("Solicitud %s de %s por %.0f", solicitud.Radicado, producto.NombreProducto, datos.Monto), "negocio.lead")
 
-	// 7. Cuota fija: cuota = monto * i / (1 - (1 + i)^-meses), con i = tasa anual / 12 / 100
-	// Los productos sin plazo (cuentas de ahorro) no tienen cuota
-	cuota := 0.0
-
-	if datos.PlazoMeses > 0 {
-		cuota = datos.Monto / float64(datos.PlazoMeses)
-
-		i := producto.TasaMinima / 12 / 100
-		if i > 0 {
-			cuota = datos.Monto * i / (1 - math.Pow(1+i, float64(-datos.PlazoMeses)))
-		}
-	}
-
 	return map[string]interface{}{
-		"id_solicitud":   solicitud.Id,
-		"radicado":       solicitud.Radicado,
-		"producto":       producto.NombreProducto,
-		"monto":          datos.Monto,
-		"plazo_meses":    datos.PlazoMeses,
-		"cuota_estimada": math.Round(cuota*100) / 100,
-		"estado":         "En estudio",
-		"asesor":         nombreAsesor,
+		"fecha_generacion": solicitud.FechaGeneracion,
+		"id_solicitud":     solicitud.Id,
+		"radicado":         solicitud.Radicado,
+		"producto":         producto.NombreProducto,
+		"monto":            datos.Monto,
+		"plazo_meses":      datos.PlazoMeses,
+		"cuota_estimada":   cuotaEstimada(datos.Monto, datos.PlazoMeses, producto.TasaMinima),
+		"estado":           "En estudio",
+		"asesor":           nombreAsesor,
 	}, nil
+}
+
+func cuotaEstimada(monto float64, meses int, tasaEA *float64) *float64 {
+	cuota := 0.0
+	if meses == 0 || monto == 0 {
+		return &cuota
+	}
+	if tasaEA == nil {
+		return nil
+	}
+	// Cuota fija: cuota = monto * i / (1 - (1 + i)^-meses)
+	// i es la tasa mensual equivalente a la efectiva anual: (1 + EA)^(1/12) - 1
+	cuota = monto / float64(meses)
+	if *tasaEA > 0 {
+		i := math.Pow(1+*tasaEA/100, 1.0/12) - 1
+		cuota = monto * i / (1 - math.Pow(1+i, float64(-meses)))
+	}
+	cuota = math.Round(cuota)
+	return &cuota
 }
 
 // CambiarEstadoSolicitud: el panel aprueba o rechaza una solicitud de credito

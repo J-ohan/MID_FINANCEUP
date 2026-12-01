@@ -135,12 +135,23 @@ func validarOferta(datos *models.DatosOfertaAdmin) (models.Banco, error) {
 		return banco, helpers.NuevoError(http.StatusBadRequest, "La familia debe ser creditos, tarjetas, ahorro o comercios")
 	}
 
-	if datos.TasaDesde < 0 || datos.TasaDesde > 100 {
+	if datos.Beneficio != nil {
+		switch strings.TrimSpace(*datos.Beneficio) {
+		case "":
+			datos.Beneficio = nil
+		case "cero_interes", "cashback", "sin_cuota":
+			*datos.Beneficio = strings.TrimSpace(*datos.Beneficio)
+		default:
+			return banco, helpers.NuevoError(http.StatusBadRequest, "Beneficio desconocido")
+		}
+	}
+
+	if datos.TasaDesde != nil && (*datos.TasaDesde < 0 || *datos.TasaDesde > 100) {
 		return banco, helpers.NuevoError(http.StatusBadRequest, "La tasa debe estar entre 0 y 100")
 	}
 
-	if datos.MontoMinimo < 0 || datos.MontoMaximo <= 0 || datos.MontoMinimo > datos.MontoMaximo {
-		return banco, helpers.NuevoError(http.StatusBadRequest, "El monto maximo debe ser mayor a 0 y no menor que el minimo")
+	if datos.MontoMinimo < 0 || datos.MontoMinimo > datos.MontoMaximo {
+		return banco, helpers.NuevoError(http.StatusBadRequest, "Los montos deben ser no negativos y el mínimo no puede superar el máximo")
 	}
 
 	// Los productos de ahorro pueden no tener plazo (0 y 0)
@@ -169,6 +180,7 @@ func pasarDatos(producto *models.ProductoCrediticio, datos models.DatosOfertaAdm
 	producto.NombreProducto = datos.Categoria
 	producto.Descripcion = datos.Descripcion
 	producto.Familia = datos.Familia
+	producto.Beneficio = datos.Beneficio
 	producto.TasaMinima = datos.TasaDesde
 	producto.MontoMinimo = datos.MontoMinimo
 	producto.MontoMaximo = datos.MontoMaximo
@@ -181,7 +193,7 @@ func pasarDatos(producto *models.ProductoCrediticio, datos models.DatosOfertaAdm
 	producto.Destacada = datos.Destacada
 
 	// La tasa maxima no puede quedar por debajo de la minima
-	if producto.TasaMaxima < producto.TasaMinima {
+	if producto.TasaMaxima != nil && producto.TasaMinima != nil && *producto.TasaMaxima < *producto.TasaMinima {
 		producto.TasaMaxima = producto.TasaMinima
 	}
 }
