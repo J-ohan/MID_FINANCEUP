@@ -37,6 +37,57 @@ func (c *AuthController) GetPerfil() {
 	helpers.Responder(&c.Controller, http.StatusOK, perfil)
 }
 
+<<<<<<< HEAD
+=======
+// PUT /v1/perfil/:id
+func (c *AuthController) PutPerfil() {
+
+	id, err := helpers.LeerId(&c.Controller)
+	if err != nil {
+		helpers.ResponderError(&c.Controller, err)
+		return
+	}
+
+	var datos models.DatosPerfil
+	if err := helpers.LeerBody(&c.Controller, &datos); err != nil {
+		helpers.ResponderError(&c.Controller, err)
+		return
+	}
+
+	perfil, err := services.ActualizarPerfil(id, datos)
+	if err != nil {
+		helpers.ResponderError(&c.Controller, err)
+		return
+	}
+
+	helpers.Responder(&c.Controller, http.StatusOK, perfil)
+}
+
+// PUT /v1/perfil/:id/politica  (aceptar la politica de datos vigente)
+func (c *AuthController) PutAceptarPolitica() {
+
+	id, err := helpers.LeerId(&c.Controller)
+	if err != nil {
+		helpers.ResponderError(&c.Controller, err)
+		return
+	}
+
+	var datos models.DatosPolitica
+	if err := helpers.LeerBody(&c.Controller, &datos); err != nil {
+		helpers.ResponderError(&c.Controller, err)
+		return
+	}
+
+	perfil, err := services.AceptarPolitica(id, datos)
+	if err != nil {
+		helpers.ResponderError(&c.Controller, err)
+		return
+	}
+
+	helpers.Responder(&c.Controller, http.StatusOK, perfil)
+}
+
+>>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
 // POST /v1/registro
 func (c *AuthController) PostRegistro() {
 
@@ -52,6 +103,15 @@ func (c *AuthController) PostRegistro() {
 		return
 	}
 
+<<<<<<< HEAD
+=======
+	// Con codigos por correo: token temporal para confirmar la cuenta (como el paso 2 del login)
+	if err := agregarTokenVerificacion(resultado); err != nil {
+		helpers.ResponderError(&c.Controller, err)
+		return
+	}
+
+>>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
 	helpers.Responder(&c.Controller, http.StatusCreated, resultado)
 }
 
@@ -75,6 +135,7 @@ func (c *AuthController) PostLogin() {
 	}
 
 	// Token temporal para el paso 2 (verificar o reenviar el codigo)
+<<<<<<< HEAD
 	if idUsuario, ok := resultado["id_usuario"].(int); ok && resultado["requiere_codigo"] == true {
 		token, err := helpers.CrearTokenVerificacion(idUsuario)
 		if err != nil {
@@ -82,11 +143,37 @@ func (c *AuthController) PostLogin() {
 			return
 		}
 		resultado["token_verificacion"] = token
+=======
+	if err := agregarTokenVerificacion(resultado); err != nil {
+		helpers.ResponderError(&c.Controller, err)
+		return
+>>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
 	}
 
 	helpers.Responder(&c.Controller, http.StatusOK, resultado)
 }
 
+<<<<<<< HEAD
+=======
+// agregarTokenVerificacion: si la respuesta pide codigo, agrega el token temporal
+// con el que la pagina verifica o reenvia ese codigo.
+func agregarTokenVerificacion(resultado map[string]interface{}) error {
+
+	idUsuario, ok := resultado["id_usuario"].(int)
+	if !ok || resultado["requiere_codigo"] != true {
+		return nil
+	}
+
+	token, err := helpers.CrearTokenVerificacion(idUsuario)
+	if err != nil {
+		return err
+	}
+
+	resultado["token_verificacion"] = token
+	return nil
+}
+
+>>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
 // POST /v1/login/verificar  (paso 2: codigo de 6 numeros)
 func (c *AuthController) PostVerificarCodigo() {
 
@@ -154,6 +241,23 @@ func (c *AuthController) PostLogout() {
 	helpers.Responder(&c.Controller, http.StatusOK, resultado)
 }
 
+<<<<<<< HEAD
+=======
+// POST /v1/logout/todas  (con token: cierra la sesion en todos los navegadores)
+func (c *AuthController) PostLogoutTodas() {
+
+	token, ok := helpers.TokenDeLaSesion(&c.Controller)
+	if !ok {
+		helpers.ResponderError(&c.Controller, helpers.NuevoError(http.StatusUnauthorized, "No hay una sesion activa"))
+		return
+	}
+
+	resultado := services.CerrarTodasLasSesiones(token, c.Ctx.Input.IP(), c.Ctx.Input.UserAgent())
+
+	helpers.Responder(&c.Controller, http.StatusOK, resultado)
+}
+
+>>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
 // POST /v1/login/social  (body: {"proveedor": "google", "id_token": "..."})
 func (c *AuthController) PostLoginSocial() {
 

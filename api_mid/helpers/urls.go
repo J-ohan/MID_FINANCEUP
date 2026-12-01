@@ -1,6 +1,13 @@
 package helpers
 
+<<<<<<< HEAD
 import "os"
+=======
+import (
+	"os"
+	"strings"
+)
+>>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
 
 // ============================================================
 // Direcciones de los 5 CRUD
@@ -14,6 +21,12 @@ var (
 	UrlCrudEducacion = "http://localhost:8083/v1"
 	UrlCrudNegocio   = "http://localhost:8084/v1"
 	UrlCrudSoporte   = "http://localhost:8085/v1"
+<<<<<<< HEAD
+=======
+
+	// Direccion de la pagina (Angular): la usan los botones de los correos
+	UrlCliente = "http://localhost:4200"
+>>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
 )
 
 // CargarUrls lee las direcciones del .env (si existen).
@@ -34,4 +47,10 @@ func CargarUrls() {
 	if valor := os.Getenv("URL_CRUD_SOPORTE"); valor != "" {
 		UrlCrudSoporte = valor
 	}
+<<<<<<< HEAD
+=======
+	if valor := os.Getenv("URL_CLIENTE"); valor != "" {
+		UrlCliente = strings.TrimRight(valor, "/")
+	}
+>>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
 }

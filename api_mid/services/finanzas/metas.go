@@ -1,8 +1,17 @@
 package finanzas
 
 import (
+<<<<<<< HEAD
 	"fmt"
 	"math"
+=======
+	"encoding/json"
+	"fmt"
+	"math"
+	"strings"
+	"time"
+	"unicode/utf8"
+>>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
 
 	"api_mid_financeup/helpers"
 	"api_mid_financeup/models"
@@ -10,11 +19,19 @@ import (
 
 // ============================================================
 // METAS DE AHORRO (tabla meta)
+<<<<<<< HEAD
 // GET /v1/metas/usuario/:id
 // PUT /v1/metas/:id/abono
 //
 // Crear, editar o borrar una meta no esta aqui: la pagina lo hace
 // directo en crud_finanzas (/v1/meta), como dice la guia.
+=======
+// GET    /v1/metas/usuario/:id
+// POST   /v1/metas
+// PUT    /v1/metas/:id
+// DELETE /v1/metas/:id
+// PUT    /v1/metas/:id/abono
+>>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
 // ============================================================
 
 // armarMeta pasa una meta al formato de la pagina y calcula:
@@ -29,6 +46,7 @@ func armarMeta(meta models.Meta) map[string]interface{} {
 	}
 
 	return map[string]interface{}{
+<<<<<<< HEAD
 		"id":         meta.Id,
 		"nombre":     meta.Nombre,
 		"icono":      meta.Icono,
@@ -39,6 +57,27 @@ func armarMeta(meta models.Meta) map[string]interface{} {
 	}
 }
 
+=======
+		"id":          meta.Id,
+		"nombre":      meta.Nombre,
+		"icono":       meta.Icono,
+		"actual":      meta.MontoActual,
+		"objetivo":    meta.MontoObjetivo,
+		"porcentaje":  porcentaje,
+		"cumplida":    meta.MontoObjetivo > 0 && meta.MontoActual >= meta.MontoObjetivo,
+		"fechaLimite": fechaOVacio(meta.FechaLimite),
+	}
+}
+
+// fechaOVacio pasa una fecha a AAAA-MM-DD, o "" si no tiene.
+func fechaOVacio(fecha time.Time) string {
+	if fecha.Year() <= 1 {
+		return ""
+	}
+	return fecha.Format("2006-01-02")
+}
+
+>>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
 // MetasUsuario devuelve las metas del usuario con su porcentaje, cuantas
 // estan cumplidas y los totales (todo lo ahorrado y todo lo que quiere ahorrar).
 func MetasUsuario(idUsuario int) (map[string]interface{}, error) {
@@ -100,6 +139,7 @@ func AbonarMeta(idMeta int, valor float64, idUsuario int) (map[string]interface{
 		return nil, errValorAbono
 	}
 
+<<<<<<< HEAD
 	// 2. Traer la meta completa (404 si no existe)
 	var meta map[string]interface{}
 	direccion := fmt.Sprintf("%s/meta/%d", helpers.UrlCrudFinanzas, idMeta)
@@ -118,6 +158,15 @@ func AbonarMeta(idMeta int, valor float64, idUsuario int) (map[string]interface{
 		return nil, errMetaBorrada
 	}
 
+=======
+	// 2. Traer la meta completa (404 si no existe, esta borrada o es de otro)
+	meta, direccion, err := registroDelUsuario("meta", idMeta, idUsuario, mensajeMetaNoExiste)
+
+	if err != nil {
+		return nil, err
+	}
+
+>>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
 	// 3. Sumar el abono a lo que ya llevaba
 	actual, _ := meta["MontoActual"].(float64)
 	meta["MontoActual"] = actual + valor
@@ -133,3 +182,133 @@ func AbonarMeta(idMeta int, valor float64, idUsuario int) (map[string]interface{
 		"objetivo": meta["MontoObjetivo"],
 	}, nil
 }
+<<<<<<< HEAD
+=======
+
+// validarMeta revisa los datos del formulario "Nueva meta" / "Editar meta"
+// (los limites son los de la tabla en la base de datos) y devuelve la
+// fecha limite ya leida (vacia si no llego).
+func validarMeta(datos models.DatosMeta) (time.Time, error) {
+
+	nombre := strings.TrimSpace(datos.Nombre)
+
+	if nombre == "" || utf8.RuneCountInString(nombre) > 120 {
+		return time.Time{}, errNombreMeta
+	}
+
+	if datos.Objetivo <= 0 {
+		return time.Time{}, errObjetivoMeta
+	}
+
+	if datos.Actual < 0 {
+		return time.Time{}, errActualMeta
+	}
+
+	if utf8.RuneCountInString(datos.Icono) > 50 || utf8.RuneCountInString(datos.Color) > 20 {
+		return time.Time{}, errIconoOColor
+	}
+
+	// La fecha limite es opcional
+	if strings.TrimSpace(datos.FechaLimite) == "" {
+		return time.Time{}, nil
+	}
+
+	fecha, err := time.Parse("2006-01-02", strings.TrimSpace(datos.FechaLimite))
+
+	if err != nil {
+		return time.Time{}, errFechaLimite
+	}
+
+	return fecha, nil
+}
+
+// CrearMeta guarda una meta nueva a nombre de idUsuario (el del token).
+func CrearMeta(idUsuario int, datos models.DatosMeta) (map[string]interface{}, error) {
+
+	// 1. El usuario debe existir y los datos deben estar bien
+	if err := usuarioExiste(idUsuario); err != nil {
+		return nil, err
+	}
+
+	fechaLimite, err := validarMeta(datos)
+
+	if err != nil {
+		return nil, err
+	}
+
+	// 2. Guardar; el CRUD responde la meta con su Id
+	meta := models.Meta{
+		IdUsuario:     idUsuario,
+		Nombre:        strings.TrimSpace(datos.Nombre),
+		Descripcion:   strings.TrimSpace(datos.Descripcion),
+		MontoObjetivo: datos.Objetivo,
+		MontoActual:   datos.Actual,
+		FechaLimite:   fechaLimite,
+		Icono:         strings.TrimSpace(datos.Icono),
+		Color:         strings.TrimSpace(datos.Color),
+		Activo:        true,
+	}
+
+	var creada models.Meta
+
+	if err := helpers.Crear(helpers.UrlCrudFinanzas+"/meta", meta, &creada); err != nil {
+		return nil, err
+	}
+
+	return armarMeta(creada), nil
+}
+
+// EditarMeta cambia los datos de una meta.
+// idUsuario es el dueno que debe tener (0 si lo pide un admin).
+func EditarMeta(idMeta int, idUsuario int, datos models.DatosMeta) (map[string]interface{}, error) {
+
+	// 1. Traer la meta completa (404 si no existe o es de otra persona)
+	registro, direccion, err := registroDelUsuario("meta", idMeta, idUsuario, mensajeMetaNoExiste)
+
+	if err != nil {
+		return nil, err
+	}
+
+	// 2. Revisar los datos nuevos
+	fechaLimite, err := validarMeta(datos)
+
+	if err != nil {
+		return nil, err
+	}
+
+	// 3. Cambiar solo los campos del formulario y guardar todo
+	registro["Nombre"] = strings.TrimSpace(datos.Nombre)
+	registro["Descripcion"] = strings.TrimSpace(datos.Descripcion)
+	registro["MontoObjetivo"] = datos.Objetivo
+	registro["MontoActual"] = datos.Actual
+	registro["Icono"] = strings.TrimSpace(datos.Icono)
+	registro["Color"] = strings.TrimSpace(datos.Color)
+
+	// Si no llega fecha, se deja la que tenia
+	if !fechaLimite.IsZero() {
+		registro["FechaLimite"] = fechaLimite
+	}
+
+	if err := helpers.Actualizar(direccion, registro); err != nil {
+		return nil, err
+	}
+
+	// 4. Responder la meta como queda, con su porcentaje
+	//    (el map se pasa a models.Meta con json para reusar armarMeta)
+	var meta models.Meta
+	texto, _ := json.Marshal(registro)
+	json.Unmarshal(texto, &meta)
+
+	return armarMeta(meta), nil
+}
+
+// BorrarMeta deja la meta como borrada (Activo = false).
+func BorrarMeta(idMeta int, idUsuario int) (map[string]interface{}, error) {
+
+	if err := borrarRegistro("meta", idMeta, idUsuario, mensajeMetaNoExiste); err != nil {
+		return nil, err
+	}
+
+	return map[string]interface{}{"mensaje": "Meta eliminada", "id": idMeta}, nil
+}
+>>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e

@@ -5,6 +5,10 @@ import (
 	"math"
 	"net/http"
 	"strings"
+<<<<<<< HEAD
+=======
+	"time"
+>>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
 
 	"api_mid_financeup/helpers"
 	"api_mid_financeup/models"
@@ -21,10 +25,19 @@ func datosOferta(producto models.ProductoCrediticio, banco models.Banco, textos 
 	return map[string]interface{}{
 		"id":             producto.Id,
 		"slug":           producto.Slug,
+<<<<<<< HEAD
+=======
+		"id_aliado":      banco.Id,
+>>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
 		"aliado":         banco.NombreBanco,
 		"tipo":           banco.TipoAliado,
 		"logo_texto":     banco.LogoTexto,
 		"logo_fondo":     banco.LogoFondo,
+<<<<<<< HEAD
+=======
+		"url_logo":       banco.UrlLogo,
+		"url_imagen":     producto.UrlImagen,
+>>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
 		"categoria":      producto.NombreProducto,
 		"descripcion":    producto.Descripcion,
 		"promesa":        producto.Promesa,
@@ -32,7 +45,13 @@ func datosOferta(producto models.ProductoCrediticio, banco models.Banco, textos 
 		"familia":        producto.Familia,
 		"beneficio":      producto.Beneficio,
 		"tasa_desde":     producto.TasaMinima,
+<<<<<<< HEAD
 		"monto_maximo":   producto.MontoMaximo,
+=======
+		"monto_minimo":   producto.MontoMinimo,
+		"monto_maximo":   producto.MontoMaximo,
+		"plazo_minimo":   producto.PlazoMinimo,
+>>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
 		"plazo_maximo":   producto.PlazoMaximo,
 		"aprobacion":     producto.TiempoAprobacion,
 		"calificacion":   producto.Calificacion,
@@ -47,7 +66,32 @@ func datosOferta(producto models.ProductoCrediticio, banco models.Banco, textos 
 	}
 }
 
+<<<<<<< HEAD
 // Ofertas: productos + su aliado + etiquetas, perfiles y requisitos.
+=======
+// bancosActivosAlianzas guarda por id solo los bancos que no estan retirados.
+func bancosActivosAlianzas(bancos []models.Banco) map[int]models.Banco {
+	porId := map[int]models.Banco{}
+	for _, banco := range bancos {
+		if banco.Activo {
+			porId[banco.Id] = banco
+		}
+	}
+	return porId
+}
+
+// aliadoActivo dice si el banco existe y no esta retirado.
+func aliadoActivo(idBanco int) bool {
+	var banco models.Banco
+	if err := helpers.ConsultarUno(fmt.Sprintf("%s/banco/%d", helpers.UrlCrudNegocio, idBanco), &banco, "El aliado no existe"); err != nil {
+		return false
+	}
+	return banco.Id != 0 && banco.Activo
+}
+
+// Ofertas: productos + su aliado + etiquetas, perfiles, requisitos,
+// caracteristicas y tarifas (la pagina las muestra en la tarjeta y en el comparativo).
+>>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
 func Ofertas() ([]map[string]interface{}, error) {
 
 	// 1. Productos activos, bancos y detalles
@@ -67,12 +111,24 @@ func Ofertas() ([]map[string]interface{}, error) {
 		return nil, err
 	}
 
+<<<<<<< HEAD
 	// 2. Guardar bancos por id y detalles por producto y tipo
 	bancoPorId := map[int]models.Banco{}
 	for _, banco := range bancos {
 		bancoPorId[banco.Id] = banco
 	}
 
+=======
+	var tarifas []models.ProductoTarifa
+
+	if err := helpers.ConsultarLista(helpers.UrlCrudNegocio+"/producto_tarifa?query=activo:true&sortby=Orden&order=asc&limit=10000", &tarifas); err != nil {
+		return nil, err
+	}
+
+	// 2. Guardar bancos activos por id; detalles y tarifas por producto
+	bancoPorId := bancosActivosAlianzas(bancos)
+
+>>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
 	// textos[idProducto][tipo] = lista de textos
 	textos := map[int]map[string][]string{}
 
@@ -84,11 +140,34 @@ func Ofertas() ([]map[string]interface{}, error) {
 		textos[idProducto][detalle.Tipo] = append(textos[idProducto][detalle.Tipo], detalle.Texto)
 	}
 
+<<<<<<< HEAD
+=======
+	tarifasPorProducto := map[int][]map[string]interface{}{}
+
+	for _, tarifa := range tarifas {
+		idProducto := tarifa.IdProducto.Id
+		tarifasPorProducto[idProducto] = append(tarifasPorProducto[idProducto], map[string]interface{}{"concepto": tarifa.Concepto, "valor": tarifa.Valor})
+	}
+
+>>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
 	// 3. Unir todo
 	ofertas := []map[string]interface{}{}
 
 	for _, producto := range productos {
+<<<<<<< HEAD
 		ofertas = append(ofertas, datosOferta(producto, bancoPorId[producto.IdBanco.Id], textos[producto.Id]))
+=======
+		// Si el aliado esta retirado, sus productos no se muestran
+		banco, activo := bancoPorId[producto.IdBanco.Id]
+		if !activo {
+			continue
+		}
+
+		oferta := datosOferta(producto, banco, textos[producto.Id])
+		oferta["caracteristicas"] = textos[producto.Id]["caracteristica"]
+		oferta["tarifas"] = tarifasPorProducto[producto.Id]
+		ofertas = append(ofertas, oferta)
+>>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
 	}
 
 	return ofertas, nil
@@ -109,8 +188,20 @@ func FichaOferta(id int) (map[string]interface{}, error) {
 		return nil, helpers.NuevoError(http.StatusNotFound, "La oferta no existe")
 	}
 
+<<<<<<< HEAD
 	banco := models.Banco{}
 	helpers.ConsultarUno(fmt.Sprintf("%s/banco/%d", helpers.UrlCrudNegocio, producto.IdBanco.Id), &banco, "")
+=======
+	// Si el aliado esta retirado, la oferta tampoco se muestra
+	var bancos []models.Banco
+	helpers.ConsultarLista(helpers.UrlCrudNegocio+"/banco?query=activo:true&limit=1000", &bancos)
+	bancoPorId := bancosActivosAlianzas(bancos)
+
+	banco, activo := bancoPorId[producto.IdBanco.Id]
+	if !activo {
+		return nil, helpers.NuevoError(http.StatusNotFound, "La oferta no existe")
+	}
+>>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
 
 	// 2. Detalles separados por tipo
 	var detalles []models.ProductoDetalle
@@ -152,15 +243,22 @@ func FichaOferta(id int) (map[string]interface{}, error) {
 
 	relacionadas := []map[string]interface{}{}
 	for _, otro := range familia {
+<<<<<<< HEAD
 		if otro.Id != producto.Id {
+=======
+		if _, activo := bancoPorId[otro.IdBanco.Id]; otro.Id != producto.Id && activo {
+>>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
 			relacionadas = append(relacionadas, map[string]interface{}{"id": otro.Id, "categoria": otro.NombreProducto, "tasa_desde": otro.TasaMinima})
 		}
 	}
 
 	// 5. Armar la ficha
 	ficha := datosOferta(producto, banco, textos)
+<<<<<<< HEAD
 	ficha["monto_minimo"] = producto.MontoMinimo
 	ficha["plazo_minimo"] = producto.PlazoMinimo
+=======
+>>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
 	ficha["caracteristicas"] = textos["caracteristica"]
 	ficha["documentos"] = textos["documento"]
 	ficha["tarifas"] = listaTarifas
@@ -198,7 +296,11 @@ func RadicarSolicitud(datos models.DatosSolicitudCredito) (map[string]interface{
 		return nil, err
 	}
 
+<<<<<<< HEAD
 	if !producto.Activo {
+=======
+	if !producto.Activo || !aliadoActivo(producto.IdBanco.Id) {
+>>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
 		return nil, helpers.NuevoError(http.StatusNotFound, "El producto de credito no existe")
 	}
 
@@ -246,6 +348,7 @@ func RadicarSolicitud(datos models.DatosSolicitudCredito) (map[string]interface{
 	// 6. Dejar registro de la actividad (crud_soporte)
 	RegistrarActividad(datos.IdUsuario, "CREAR_SOLICITUD", fmt.Sprintf("Solicitud %s de %s por %.0f", solicitud.Radicado, producto.NombreProducto, datos.Monto), "negocio.lead")
 
+<<<<<<< HEAD
 	// 7. Cuota fija: cuota = monto * i / (1 - (1 + i)^-meses), con i = tasa anual / 12 / 100
 	cuota := datos.Monto / float64(datos.PlazoMeses)
 
@@ -263,6 +366,81 @@ func RadicarSolicitud(datos models.DatosSolicitudCredito) (map[string]interface{
 		"cuota_estimada": math.Round(cuota*100) / 100,
 		"estado":         "En estudio",
 		"asesor":         nombreAsesor,
+=======
+	return map[string]interface{}{
+		"fecha_generacion": solicitud.FechaGeneracion,
+		"id_solicitud":     solicitud.Id,
+		"radicado":         solicitud.Radicado,
+		"producto":         producto.NombreProducto,
+		"monto":            datos.Monto,
+		"plazo_meses":      datos.PlazoMeses,
+		"cuota_estimada":   cuotaEstimada(datos.Monto, datos.PlazoMeses, producto.TasaMinima),
+		"estado":           "En estudio",
+		"asesor":           nombreAsesor,
+	}, nil
+}
+
+func cuotaEstimada(monto float64, meses int, tasaEA *float64) *float64 {
+	cuota := 0.0
+	if meses == 0 || monto == 0 {
+		return &cuota
+	}
+	if tasaEA == nil {
+		return nil
+	}
+	// Cuota fija: cuota = monto * i / (1 - (1 + i)^-meses)
+	// i es la tasa mensual equivalente a la efectiva anual: (1 + EA)^(1/12) - 1
+	cuota = monto / float64(meses)
+	if *tasaEA > 0 {
+		i := math.Pow(1+*tasaEA/100, 1.0/12) - 1
+		cuota = monto * i / (1 - math.Pow(1+i, float64(-meses)))
+	}
+	cuota = math.Round(cuota)
+	return &cuota
+}
+
+// CambiarEstadoSolicitud: el panel aprueba o rechaza una solicitud de credito
+// (permiso alianzas.aprobar). Solo se decide sobre las que siguen en estudio.
+func CambiarEstadoSolicitud(idSolicitud int, idRevisor int, datos models.DatosEstadoSolicitud) (map[string]interface{}, error) {
+
+	estado := strings.TrimSpace(datos.Estado)
+	if estado != "aprobado" && estado != "rechazado" {
+		return nil, helpers.NuevoError(http.StatusBadRequest, "El estado debe ser aprobado o rechazado")
+	}
+
+	var solicitud models.Lead
+	url := fmt.Sprintf("%s/lead/%d", helpers.UrlCrudNegocio, idSolicitud)
+
+	if err := helpers.ConsultarUno(url, &solicitud, "La solicitud no existe"); err != nil {
+		return nil, err
+	}
+	if !solicitud.Activo {
+		return nil, helpers.NuevoError(http.StatusNotFound, "La solicitud no existe")
+	}
+
+	// Ya decidida o cancelada: no se cambia
+	if solicitud.EstadoLead != "nuevo" && solicitud.EstadoLead != "contactado" && solicitud.EstadoLead != "en_proceso" {
+		return nil, helpers.NuevoError(http.StatusConflict, "La solicitud ya fue "+solicitud.EstadoLead)
+	}
+
+	solicitud.EstadoLead = estado
+	solicitud.FechaContacto = time.Now().UTC()
+	if observaciones := strings.TrimSpace(datos.Observaciones); observaciones != "" {
+		solicitud.Observaciones = observaciones
+	}
+
+	if err := helpers.Actualizar(url, solicitud); err != nil {
+		return nil, err
+	}
+
+	RegistrarActividad(solicitud.IdUsuario, "ESTADO_SOLICITUD",
+		fmt.Sprintf("Solicitud %s %s por el usuario con id %d", solicitud.Radicado, estado, idRevisor), "negocio.lead")
+
+	return map[string]interface{}{
+		"id_solicitud": solicitud.Id,
+		"radicado":     solicitud.Radicado,
+		"estado":       estado,
+>>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
 	}, nil
 }
 
@@ -291,3 +469,72 @@ func SolicitudesUsuario(idUsuario int) ([]map[string]interface{}, error) {
 
 	return lista, nil
 }
+<<<<<<< HEAD
+=======
+
+// SolicitudesAdmin: todas las solicitudes de credito para el panel del
+// administrador, con el nombre del producto y de su aliado (banco).
+func SolicitudesAdmin() ([]map[string]interface{}, error) {
+
+	// 1. Solicitudes, productos y bancos
+	var solicitudes []models.Lead
+	var productos []models.ProductoCrediticio
+	var bancos []models.Banco
+
+	if err := helpers.ConsultarLista(helpers.UrlCrudNegocio+"/lead?query=activo:true&sortby=Id&order=desc&limit=10000", &solicitudes); err != nil {
+		return nil, err
+	}
+
+	if err := helpers.ConsultarLista(helpers.UrlCrudNegocio+"/producto_crediticio?limit=1000", &productos); err != nil {
+		return nil, err
+	}
+
+	if err := helpers.ConsultarLista(helpers.UrlCrudNegocio+"/banco?limit=1000", &bancos); err != nil {
+		return nil, err
+	}
+
+	// 2. Guardar productos y bancos por su id
+	productoPorId := map[int]models.ProductoCrediticio{}
+	for _, producto := range productos {
+		productoPorId[producto.Id] = producto
+	}
+
+	bancoPorId := map[int]string{}
+	for _, banco := range bancos {
+		bancoPorId[banco.Id] = banco.NombreBanco
+	}
+
+	// 3. Armar la lista como la usa la pagina
+	lista := []map[string]interface{}{}
+
+	for _, solicitud := range solicitudes {
+
+		producto := models.ProductoCrediticio{NombreProducto: solicitud.TipoCredito}
+		aliado := ""
+
+		if solicitud.IdProducto != nil {
+			if p, existe := productoPorId[solicitud.IdProducto.Id]; existe {
+				producto = p
+				if p.IdBanco != nil {
+					aliado = bancoPorId[p.IdBanco.Id]
+				}
+			}
+		}
+
+		lista = append(lista, map[string]interface{}{
+			"id_solicitud": solicitud.Id,
+			"radicado":     solicitud.Radicado,
+			"nombre":       solicitud.NombreSolicitante,
+			"correo":       solicitud.CorreoSolicitante,
+			"producto":     producto.NombreProducto,
+			"aliado":       aliado,
+			"monto":        solicitud.MontoInteres,
+			"plazo_meses":  solicitud.PlazoInteres,
+			"fecha":        solicitud.FechaGeneracion.Format("2006-01-02"),
+			"estado":       solicitud.EstadoLead,
+		})
+	}
+
+	return lista, nil
+}
+>>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e

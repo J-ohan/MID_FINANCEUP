@@ -9,9 +9,12 @@ import (
 )
 
 // GetMetas atiende GET /v1/metas/usuario/:id (pantalla Metas).
+<<<<<<< HEAD
 //
 // Crear, editar o borrar una meta no pasa por el MID:
 // la pagina lo hace directo en crud_finanzas (puerto 8082).
+=======
+>>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
 func (c *FinanzasController) GetMetas() {
 
 	// 1. Leer el id del usuario
@@ -59,3 +62,81 @@ func (c *FinanzasController) PutAbonoMeta() {
 	// 3. Responder como quedo la meta
 	helpers.Responder(&c.Controller, http.StatusOK, resultado)
 }
+<<<<<<< HEAD
+=======
+
+// PostMeta atiende POST /v1/metas.
+// Body de ejemplo: {"nombre": "Viaje", "icono": "plane", "objetivo": 3000000, "actual": 0, "fechaLimite": "2027-06-30"}
+// El dueno es el usuario del token, no uno que llegue en el body.
+func (c *FinanzasController) PostMeta() {
+
+	// 1. Leer los datos (del body)
+	var datos models.DatosMeta
+	if err := helpers.LeerBody(&c.Controller, &datos); err != nil {
+		helpers.ResponderError(&c.Controller, err)
+		return
+	}
+
+	// 2. El service revisa y guarda
+	resultado, err := servicio.CrearMeta(helpers.IdUsuarioDeLaSesion(&c.Controller), datos)
+	if err != nil {
+		helpers.ResponderError(&c.Controller, err)
+		return
+	}
+
+	// 3. Responder
+	helpers.Responder(&c.Controller, http.StatusCreated, resultado)
+}
+
+// PutMeta atiende PUT /v1/metas/:id.
+// Body de ejemplo: el mismo de PostMeta
+// Si el registro es de otro usuario, responde 404 (el admin puede con todos).
+func (c *FinanzasController) PutMeta() {
+
+	// 1. Leer el id (de la URL)
+	id, err := helpers.LeerId(&c.Controller)
+	if err != nil {
+		helpers.ResponderError(&c.Controller, err)
+		return
+	}
+
+	// 2. Leer los datos (del body)
+	var datos models.DatosMeta
+	if err := helpers.LeerBody(&c.Controller, &datos); err != nil {
+		helpers.ResponderError(&c.Controller, err)
+		return
+	}
+
+	// 3. El service revisa y guarda
+	resultado, err := servicio.EditarMeta(id, helpers.DuenoQuePide(&c.Controller), datos)
+	if err != nil {
+		helpers.ResponderError(&c.Controller, err)
+		return
+	}
+
+	// 4. Responder
+	helpers.Responder(&c.Controller, http.StatusOK, resultado)
+}
+
+// DeleteMeta atiende DELETE /v1/metas/:id (la deja con Activo = false).
+// Si el registro es de otro usuario, responde 404 (el admin puede con todos).
+func (c *FinanzasController) DeleteMeta() {
+
+	// 1. Leer el id (de la URL)
+	id, err := helpers.LeerId(&c.Controller)
+	if err != nil {
+		helpers.ResponderError(&c.Controller, err)
+		return
+	}
+
+	// 2. El service lo deja como borrado
+	resultado, err := servicio.BorrarMeta(id, helpers.DuenoQuePide(&c.Controller))
+	if err != nil {
+		helpers.ResponderError(&c.Controller, err)
+		return
+	}
+
+	// 3. Responder
+	helpers.Responder(&c.Controller, http.StatusOK, resultado)
+}
+>>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e

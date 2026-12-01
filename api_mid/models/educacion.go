@@ -12,9 +12,17 @@ type Escuela struct {
 	Nombre      string `json:"Nombre"`
 	Descripcion string `json:"Descripcion"`
 	Orden       int    `json:"Orden"`
+<<<<<<< HEAD
 }
 
 type Instructor struct {
+=======
+	Activo      bool   `json:"Activo"`
+}
+
+type Instructor struct {
+	Activo    bool
+>>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
 	Id        int    `json:"Id"`
 	Nombre    string `json:"Nombre"`
 	Cargo     string `json:"Cargo"`
@@ -37,6 +45,7 @@ type ModuloEducativo struct {
 	Estudiantes       int       `json:"Estudiantes"`
 	Calificacion      float64   `json:"Calificacion"`
 	UrlThumbnail      string    `json:"UrlThumbnail"`
+<<<<<<< HEAD
 	FechaModificacion time.Time `json:"FechaModificacion"`
 }
 
@@ -47,6 +56,41 @@ type ModuloDetalle struct {
 }
 
 type Leccion struct {
+=======
+	Contenido         string    `json:"Contenido"`
+	Activo            bool      `json:"Activo"`
+	FechaModificacion time.Time `json:"FechaModificacion"`
+}
+
+// DatosCursoAdmin es lo que manda el admin al crear o editar un curso.
+type DatosCursoAdmin struct {
+	IdInstructor      *int     `json:"id_instructor"`
+	UrlThumbnail      *string  `json:"url_thumbnail"`
+	OtorgaCertificado *bool    `json:"otorga_certificado"`
+	Estudiantes       *int     `json:"estudiantes"`
+	Calificacion      *float64 `json:"calificacion"`
+	IdEscuela         int      `json:"id_escuela"`
+	Titulo            string   `json:"titulo"`
+	Descripcion       string   `json:"descripcion"`
+	Categoria         string   `json:"categoria"`
+	Nivel             string   `json:"nivel"`
+	Formato           string   `json:"formato"`
+	Duracion          string   `json:"duracion"`
+}
+
+type ModuloDetalle struct {
+	Orden    int
+	Activo   bool
+	IdModulo *Ref
+	Id       int    `json:"Id"`
+	Tipo     string `json:"Tipo"`
+	Texto    string `json:"Texto"`
+}
+
+type Leccion struct {
+	Activo          bool
+	Slug            string
+>>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
 	Id              int    `json:"Id"`
 	IdModulo        *Ref   `json:"IdModulo"`
 	IdContenido     *Ref   `json:"IdContenido"`
@@ -101,3 +145,109 @@ type DatosUsuarioCurso struct {
 	IdUsuario int `json:"id_usuario"`
 	IdModulo  int `json:"id_modulo"`
 }
+<<<<<<< HEAD
+=======
+
+type LeccionAdmin struct {
+	Id          int    `json:"id"`
+	IdContenido int    `json:"id_contenido"`
+	Titulo      string `json:"titulo"`
+	Tipo        string `json:"tipo"`
+	Resumen     string `json:"resumen"`
+	Cuerpo      string `json:"cuerpo"`
+	UrlVideo    string `json:"url_video"`
+	Minutos     int    `json:"minutos"`
+	Orden       int    `json:"orden"`
+	Activo      bool   `json:"activo"`
+}
+type DetalleAdmin struct {
+	Id     int    `json:"id"`
+	Tipo   string `json:"tipo"`
+	Texto  string `json:"texto"`
+	Orden  int    `json:"orden"`
+	Activo bool   `json:"activo"`
+}
+
+// ------------------------------------------------------------
+// Maestros del panel: escuelas e instructores
+// ------------------------------------------------------------
+
+// EscuelaAdmin es lo que manda y recibe el panel para una escuela.
+type EscuelaAdmin struct {
+	Id            int    `json:"id"`
+	Nombre        string `json:"nombre"`
+	Descripcion   string `json:"descripcion"`
+	Slug          string `json:"slug"`
+	Orden         int    `json:"orden"`
+	Activo        bool   `json:"activo"`
+	CursosActivos int    `json:"cursos_activos"`
+}
+
+// InstructorAdmin es lo que manda y recibe el panel para un instructor.
+type InstructorAdmin struct {
+	Id        int    `json:"id"`
+	Nombre    string `json:"nombre"`
+	Cargo     string `json:"cargo"`
+	Iniciales string `json:"iniciales"`
+	Activo    bool   `json:"activo"`
+}
+
+// ------------------------------------------------------------
+// Cuestionarios de las clases tipo quiz
+// ------------------------------------------------------------
+
+type QuizPregunta struct {
+	Id        int    `json:"Id"`
+	IdLeccion *Ref   `json:"IdLeccion"`
+	Enunciado string `json:"Enunciado"`
+	Orden     int    `json:"Orden"`
+	Activo    bool   `json:"Activo"`
+}
+
+type QuizOpcion struct {
+	Id         int    `json:"Id"`
+	IdPregunta *Ref   `json:"IdPregunta"`
+	Texto      string `json:"Texto"`
+	EsCorrecta bool   `json:"EsCorrecta"`
+	Orden      int    `json:"Orden"`
+	Activo     bool   `json:"Activo"`
+}
+
+// OpcionAdmin y PreguntaAdmin son como el panel edita una pregunta con sus opciones.
+type OpcionAdmin struct {
+	Id         int    `json:"id"`
+	Texto      string `json:"texto"`
+	EsCorrecta bool   `json:"es_correcta"`
+	Orden      int    `json:"orden"`
+	Activo     bool   `json:"activo"`
+}
+
+type PreguntaAdmin struct {
+	Id        int           `json:"id"`
+	Enunciado string        `json:"enunciado"`
+	Orden     int           `json:"orden"`
+	Activo    bool          `json:"activo"`
+	Opciones  []OpcionAdmin `json:"opciones"`
+}
+
+// RespuestasQuiz es lo que manda la clase al responder el cuestionario.
+type RespuestasQuiz struct {
+	IdUsuario  int `json:"id_usuario"`
+	Respuestas []struct {
+		IdPregunta int `json:"id_pregunta"`
+		IdOpcion   int `json:"id_opcion"`
+	} `json:"respuestas"`
+}
+
+// ------------------------------------------------------------
+// Textos editables de la pagina de Educacion
+// ------------------------------------------------------------
+
+type TextoPaginaEducacion struct {
+	Id                int       `json:"Id"`
+	Clave             string    `json:"Clave"`
+	Valor             string    `json:"Valor"`
+	Descripcion       string    `json:"Descripcion"`
+	FechaModificacion time.Time `json:"FechaModificacion"`
+}
+>>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e

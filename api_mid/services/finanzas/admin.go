@@ -44,6 +44,7 @@ func FinanzasAdmin() (map[string]interface{}, error) {
 		return nil, err
 	}
 
+<<<<<<< HEAD
 	// 3. Armar las tres listas poniendo el nombre del usuario
 	listaMovimientos := []map[string]interface{}{}
 	for _, movimiento := range movimientos {
@@ -54,6 +55,30 @@ func FinanzasAdmin() (map[string]interface{}, error) {
 			"concepto": movimiento.Nombre,
 			"tipo":     tipoMovimiento(movimiento),
 			"valor":    movimiento.Monto,
+=======
+	categorias, err := categoriasPorId()
+
+	if err != nil {
+		return nil, err
+	}
+
+	// 3. Armar las tres listas poniendo el nombre del usuario
+	listaMovimientos := []map[string]interface{}{}
+	for _, movimiento := range movimientos {
+		categoria := ""
+		if movimiento.IdCategoria != nil {
+			categoria = categorias[movimiento.IdCategoria.Id].Nombre
+		}
+
+		listaMovimientos = append(listaMovimientos, map[string]interface{}{
+			"id":        movimiento.Id,
+			"usuario":   nombres[movimiento.IdUsuario],
+			"fecha":     movimiento.Fecha.Format("2006-01-02"),
+			"concepto":  movimiento.Nombre,
+			"categoria": categoria,
+			"tipo":      tipoMovimiento(movimiento),
+			"valor":     movimiento.Monto,
+>>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
 		})
 	}
 

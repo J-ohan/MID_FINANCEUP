@@ -19,6 +19,11 @@ type Usuario struct {
 	FechaNacimiento         time.Time `json:"FechaNacimiento"`
 	AceptaTerminos          bool      `json:"AceptaTerminos"`
 	FechaAceptacionTerminos time.Time `json:"FechaAceptacionTerminos"`
+<<<<<<< HEAD
+=======
+	VersionPolitica         string    `json:"VersionPolitica"`
+	EmailVerificado         bool      `json:"EmailVerificado"` // false hasta escribir el codigo del registro
+>>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
 	Estado                  string    `json:"Estado"`
 	FechaRegistro           time.Time `json:"FechaRegistro"`
 	FechaUltimaSesion       time.Time `json:"FechaUltimaSesion"`
@@ -67,8 +72,32 @@ type CuentaSocial struct {
 }
 
 type Rol struct {
+<<<<<<< HEAD
 	Id        int    `json:"Id"`
 	NombreRol string `json:"NombreRol"`
+=======
+	Id          int    `json:"Id"`
+	NombreRol   string `json:"NombreRol"`
+	Descripcion string `json:"Descripcion"`
+	Activo      bool   `json:"Activo"`
+}
+
+type Permiso struct {
+	Id           int    `json:"Id"`
+	Modulo       string `json:"Modulo"`
+	NombreModulo string `json:"NombreModulo"`
+	Accion       string `json:"Accion"`
+	Etiqueta     string `json:"Etiqueta"`
+	Orden        int    `json:"Orden"`
+	Activo       bool   `json:"Activo"`
+}
+
+type RolPermiso struct {
+	Id        int  `json:"Id"`
+	IdRol     *Ref `json:"IdRol"`
+	IdPermiso *Ref `json:"IdPermiso"`
+	Activo    bool `json:"Activo"`
+>>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
 }
 
 type UsuarioRol struct {
@@ -106,6 +135,36 @@ type DatosRegistro struct {
 	Ciudad          string `json:"ciudad"`
 	Direccion       string `json:"direccion"`
 	AceptaTerminos  bool   `json:"acepta_terminos"`
+<<<<<<< HEAD
+=======
+	VersionPolitica string `json:"version_politica"` // version de la politica de datos que acepto
+	FechaNacimiento string `json:"fecha_nacimiento"` // "2006-01-02"; obligatoria en el registro
+	ConfirmarCorreo bool   `json:"-"`                // true: la cuenta queda sin confirmar hasta escribir el codigo
+}
+
+// DatosUsuarioAdmin: el admin crea (POST /v1/admin/usuarios) o edita
+// (PUT /v1/admin/usuarios/:id) una cuenta. Al editar solo cuentan
+// nombre, apellido, telefono y cedula.
+type DatosUsuarioAdmin struct {
+	Nombre     string `json:"nombre"`
+	Apellido   string `json:"apellido"`
+	Email      string `json:"email"`
+	Contrasena string `json:"contrasena"`
+	Cedula     string `json:"cedula"`
+	Telefono   string `json:"telefono"`
+	Rol        string `json:"rol"` // "admin" o "user"
+}
+
+// DatosPerfil: PUT /v1/perfil/:id (datos personales de "Mi perfil").
+// El correo y la cedula no se cambian desde aqui.
+type DatosPerfil struct {
+	Nombre          string `json:"nombre"`
+	Apellido        string `json:"apellido"`
+	Telefono        string `json:"telefono"`
+	Ciudad          string `json:"ciudad"`
+	Direccion       string `json:"direccion"`
+	FechaNacimiento string `json:"fecha_nacimiento"` // "2006-01-02" o vacio
+>>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
 }
 
 type DatosLogin struct {
@@ -156,3 +215,33 @@ type DatosAdminUsuario struct {
 	Estado string `json:"estado"`
 	Motivo string `json:"motivo"`
 }
+<<<<<<< HEAD
+=======
+
+// DatosPolitica: body de PUT /v1/perfil/:id/politica
+type DatosPolitica struct {
+	AceptaTerminos  bool   `json:"acepta_terminos"`
+	VersionPolitica string `json:"version_politica"`
+}
+
+// Evento de auditoria_login como lo devuelve el CRUD (con fecha)
+type AuditoriaLoginLeida struct {
+	Id           int       `json:"Id"`
+	IdUsuario    *Ref      `json:"IdUsuario"`
+	TipoEvento   string    `json:"TipoEvento"`
+	IpAddress    string    `json:"IpAddress"`
+	EstadoEvento string    `json:"EstadoEvento"`
+	FechaEvento  time.Time `json:"FechaEvento"`
+}
+
+// Lo que manda la pagina al crear o editar un rol
+type DatosRol struct {
+	Nombre      string `json:"nombre"`
+	Descripcion string `json:"descripcion"`
+}
+
+// Lo que manda la pagina al guardar los permisos de un rol: ["usuarios.ver", ...]
+type DatosPermisosRol struct {
+	Permisos []string `json:"permisos"`
+}
+>>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e

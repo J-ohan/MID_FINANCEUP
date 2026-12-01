@@ -3,7 +3,13 @@ package helpers
 import (
 	"encoding/json"
 	"net/http"
+<<<<<<< HEAD
 	"regexp"
+=======
+	"path"
+	"regexp"
+	"slices"
+>>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
 	"strconv"
 	"strings"
 
@@ -13,12 +19,21 @@ import (
 
 // ============================================================
 // FILTRO DE AUTENTICACION
+<<<<<<< HEAD
 // Corre ANTES de cada ruta (se activa en main.go). Hace 3 cosas:
+=======
+// Corre ANTES de cada ruta (se activa en main.go). Hace 4 cosas:
+>>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
 //   1. Deja pasar sin token las rutas publicas (login, registro...).
 //   2. En las demas exige "Authorization: Bearer <token>" (si no, 401).
 //   3. Revisa que el usuario solo pida SUS datos: si el id de la URL,
 //      el ?usuario= o el "id_usuario" del body no es el suyo, responde 403.
 //      El rol "admin" puede ver los datos de todos.
+<<<<<<< HEAD
+=======
+//   4. En /v1/admin/* deja entrar al Administrador y, a los demas, solo
+//      si su rol tiene el permiso de esa ruta (permisosDelPanel).
+>>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
 // ============================================================
 
 // Rutas que no necesitan token ("METODO /ruta").
@@ -31,6 +46,12 @@ var rutasPublicas = map[string]bool{
 	"POST /v1/login/social":         true,
 	"POST /v1/recuperar-contrasena": true,
 	"PUT /v1/recuperar-contrasena":  true,
+<<<<<<< HEAD
+=======
+	"GET /v1/preguntas-frecuentes":  true,
+	"GET /v1/textos/educacion":      true,
+	"GET /v1/textos/alianzas":       true,
+>>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
 }
 
 // Catalogos publicos (solo lectura). Con ?usuario= si piden token.
@@ -42,10 +63,92 @@ var rutasConIdUsuario = []*regexp.Regexp{
 	regexp.MustCompile(`^/v1/(movimientos|metas|inversiones|solicitud-credito|pqr)/usuario/(\d+)(/|$)`),
 }
 
+<<<<<<< HEAD
 // FiltroAutenticacion revisa el token y los permisos antes de cada ruta.
 func FiltroAutenticacion(ctx *context.Context) {
 	metodo := strings.ToUpper(ctx.Input.Method())
 	ruta := "/" + strings.Trim(strings.TrimSpace(ctx.Input.URL()), "/")
+=======
+// rutaDelPanel une un metodo y una ruta de /v1/admin con el permiso que pide.
+type rutaDelPanel struct {
+	metodo  string
+	ruta    *regexp.Regexp
+	permiso string
+}
+
+// Permiso que pide cada ruta del panel (los mismos de la tabla auth.permiso).
+// Las que no estan aqui son solo del Administrador: roles y permisos,
+// y cambiar el rol de un usuario (si no, alguien podria darse mas permisos).
+var permisosDelPanel = []rutaDelPanel{
+	{"GET", regexp.MustCompile(`^/v1/admin/usuarios$`), "usuarios.ver"},
+	{"POST", regexp.MustCompile(`^/v1/admin/usuarios$`), "usuarios.crear"},
+	{"PUT", regexp.MustCompile(`^/v1/admin/usuarios/\d+$`), "usuarios.editar"},
+	{"PUT", regexp.MustCompile(`^/v1/admin/usuarios/\d+/estado$`), "usuarios.bloquear"},
+	{"GET", regexp.MustCompile(`^/v1/admin/(finanzas|libro-mayor)$`), "finanzas.ver"},
+	{"DELETE", regexp.MustCompile(`^/v1/admin/(lecciones|detalles-curso)/\d+$`), "cursos.editar"},
+	{"PUT", regexp.MustCompile(`^/v1/admin/(lecciones|detalles-curso)/\d+$`), "cursos.editar"},
+	{"POST", regexp.MustCompile(`^/v1/admin/cursos/\d+/(lecciones|detalles)$`), "cursos.editar"},
+	{"GET", regexp.MustCompile(`^/v1/admin/cursos/\d+/(lecciones|detalles)$`), "cursos.ver"},
+	{"GET", regexp.MustCompile(`^/v1/admin/instructores$`), "cursos.ver"},
+	{"POST", regexp.MustCompile(`^/v1/admin/cursos$`), "cursos.crear"},
+	{"PUT", regexp.MustCompile(`^/v1/admin/cursos/\d+$`), "cursos.editar"},
+	{"DELETE", regexp.MustCompile(`^/v1/admin/cursos/\d+$`), "cursos.eliminar"},
+	{"GET", regexp.MustCompile(`^/v1/admin/escuelas$`), "cursos.ver"},
+	{"POST", regexp.MustCompile(`^/v1/admin/(escuelas|instructores)$`), "cursos.crear"},
+	{"PUT", regexp.MustCompile(`^/v1/admin/(escuelas|instructores)/\d+$`), "cursos.editar"},
+	{"DELETE", regexp.MustCompile(`^/v1/admin/(escuelas|instructores)/\d+$`), "cursos.eliminar"},
+	{"GET", regexp.MustCompile(`^/v1/admin/lecciones/\d+/preguntas$`), "cursos.ver"},
+	{"POST", regexp.MustCompile(`^/v1/admin/lecciones/\d+/preguntas$`), "cursos.editar"},
+	{"PUT", regexp.MustCompile(`^/v1/admin/preguntas/\d+$`), "cursos.editar"},
+	{"DELETE", regexp.MustCompile(`^/v1/admin/preguntas/\d+$`), "cursos.editar"},
+	{"GET", regexp.MustCompile(`^/v1/admin/textos/educacion(/[a-z0-9._-]+)?$`), "cursos.ver"},
+	{"PUT", regexp.MustCompile(`^/v1/admin/textos/educacion/[a-z0-9._-]+$`), "cursos.editar"},
+	{"GET", regexp.MustCompile(`^/v1/admin/pqr$`), "pqr.ver"},
+	{"POST", regexp.MustCompile(`^/v1/admin/pqr/\d+/respuesta$`), "pqr.responder"},
+	{"DELETE", regexp.MustCompile(`^/v1/admin/pqr/\d+$`), "pqr.cerrar"},
+	{"GET", regexp.MustCompile(`^/v1/admin/(aliados|solicitudes-credito)$`), "alianzas.ver"},
+	{"PUT", regexp.MustCompile(`^/v1/admin/solicitudes-credito/\d+$`), "alianzas.aprobar"},
+	{"POST", regexp.MustCompile(`^/v1/admin/ofertas$`), "alianzas.crear"},
+	{"PUT", regexp.MustCompile(`^/v1/admin/ofertas/\d+$`), "alianzas.editar"},
+	{"DELETE", regexp.MustCompile(`^/v1/admin/ofertas/\d+$`), "alianzas.editar"},
+	{"POST", regexp.MustCompile(`^/v1/admin/aliados$`), "alianzas.crear"},
+	{"PUT", regexp.MustCompile(`^/v1/admin/aliados/\d+$`), "alianzas.editar"},
+	{"DELETE", regexp.MustCompile(`^/v1/admin/aliados/\d+$`), "alianzas.editar"},
+	{"GET", regexp.MustCompile(`^/v1/admin/aliados/\d+/asesores$`), "alianzas.ver"},
+	{"POST", regexp.MustCompile(`^/v1/admin/aliados/\d+/asesores$`), "alianzas.editar"},
+	{"PUT", regexp.MustCompile(`^/v1/admin/aliados/\d+/asesores/\d+$`), "alianzas.editar"},
+	{"DELETE", regexp.MustCompile(`^/v1/admin/aliados/\d+/asesores/\d+$`), "alianzas.editar"},
+	{"GET", regexp.MustCompile(`^/v1/admin/ofertas/\d+/(detalles|tarifas|preguntas)$`), "alianzas.ver"},
+	{"POST", regexp.MustCompile(`^/v1/admin/ofertas/\d+/(detalles|tarifas|preguntas)$`), "alianzas.editar"},
+	{"PUT", regexp.MustCompile(`^/v1/admin/ofertas/\d+/(detalles|tarifas|preguntas)/\d+$`), "alianzas.editar"},
+	{"DELETE", regexp.MustCompile(`^/v1/admin/ofertas/\d+/(detalles|tarifas|preguntas)/\d+$`), "alianzas.editar"},
+	{"GET", regexp.MustCompile(`^/v1/admin/textos/alianzas(/[a-z0-9_]+)?$`), "alianzas.ver"},
+	{"PUT", regexp.MustCompile(`^/v1/admin/textos/alianzas/[a-z0-9_]+$`), "alianzas.editar"},
+	{"GET", regexp.MustCompile(`^/v1/admin/actividad$`), "reportes.ver"},
+}
+
+// PermisoDeLaRuta dice que permiso pide una ruta del panel ("" si es solo del Administrador).
+func PermisoDeLaRuta(metodo string, ruta string) string {
+	for _, r := range permisosDelPanel {
+		if r.metodo == metodo && r.ruta.MatchString(ruta) {
+			return r.permiso
+		}
+	}
+	return ""
+}
+
+// Tiene dice si el token trae ese permiso. Un permiso vacio nunca se tiene.
+func (d DatosToken) Tiene(permiso string) bool {
+	return permiso != "" && slices.Contains(d.Permisos, permiso)
+}
+
+// FiltroAutenticacion revisa el token y los permisos antes de cada ruta.
+func FiltroAutenticacion(ctx *context.Context) {
+	metodo := strings.ToUpper(ctx.Input.Method())
+	// Se limpia la ruta ("//v1/./admin/" -> "/v1/admin") y se pasa a minusculas
+	// para que nadie se salte las revisiones escribiendo la URL de otra forma.
+	ruta := strings.ToLower(path.Clean("/" + strings.TrimSpace(ctx.Input.URL())))
+>>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
 
 	// OPTIONS y rutas públicas no necesitan token.
 	if metodo == http.MethodOptions || rutasPublicas[metodo+" "+ruta] {
@@ -72,8 +175,16 @@ func FiltroAutenticacion(ctx *context.Context) {
 	// Para que los controladores sepan quien es
 	ctx.Input.SetData("token", datos)
 
+<<<<<<< HEAD
 	if strings.HasPrefix(ruta, "/v1/admin/") && datos.Rol != "admin" {
 		responderFiltro(ctx, NuevoError(http.StatusForbidden, "Solo un administrador puede ver esta informacion"))
+=======
+	// Rutas del panel: el Administrador entra a todas; los demas solo si su rol tiene el permiso
+	if strings.HasPrefix(ruta, "/v1/admin/") {
+		if datos.Rol != "admin" && !datos.Tiene(PermisoDeLaRuta(metodo, ruta)) {
+			responderFiltro(ctx, NuevoError(http.StatusForbidden, "Tu rol no tiene permiso para esta accion"))
+		}
+>>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
 		return
 	}
 
