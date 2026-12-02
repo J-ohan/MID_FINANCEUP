@@ -33,6 +33,14 @@ const (
 	DuracionTokenVerificacion = 10 * time.Minute
 )
 
+// Token temporal del registro: guarda el id del REGISTRO PENDIENTE (no de un
+// usuario, porque todavia no existe). Solo sirve para confirmar o reenviar el
+// codigo del registro. Dura 30 minutos para que alcance a pedir otro codigo.
+const (
+	RolRegistroPendiente  = "registro_pendiente"
+	DuracionTokenRegistro = 30 * time.Minute
+)
+
 // DatosToken es lo que va guardado dentro del token.
 type DatosToken struct {
 	IdUsuario int    `json:"sub"`
@@ -89,6 +97,23 @@ func LeerTokenVerificacion(token string) (int, error) {
 	datos, err := LeerToken(token)
 	if err != nil || datos.Rol != RolVerificacion {
 		return 0, NuevoError(http.StatusUnauthorized, "Inicia sesion de nuevo para recibir un codigo")
+	}
+
+	return datos.IdUsuario, nil
+}
+
+// CrearTokenRegistro arma el token temporal para confirmar el correo del registro.
+func CrearTokenRegistro(idRegistroPendiente int) (string, error) {
+	return crearTokenCon(idRegistroPendiente, RolRegistroPendiente, nil, DuracionTokenRegistro)
+}
+
+// LeerTokenRegistro revisa el token temporal del registro y devuelve el id del registro pendiente.
+// Un token del login (o de una sesion) no sirve aqui: el rol debe ser el del registro.
+func LeerTokenRegistro(token string) (int, error) {
+
+	datos, err := LeerToken(token)
+	if err != nil || datos.Rol != RolRegistroPendiente {
+		return 0, NuevoError(http.StatusUnauthorized, "El registro vencio. Registrate de nuevo.")
 	}
 
 	return datos.IdUsuario, nil

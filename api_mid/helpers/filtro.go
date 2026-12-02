@@ -31,6 +31,8 @@ import (
 var rutasPublicas = map[string]bool{
 	"GET /v1/estado":                true,
 	"POST /v1/registro":             true,
+	"POST /v1/registro/verificar":   true,
+	"POST /v1/registro/reenviar":    true,
 	"POST /v1/login":                true,
 	"POST /v1/login/verificar":      true,
 	"POST /v1/login/reenviar":       true,
@@ -147,8 +149,8 @@ func FiltroAutenticacion(ctx *context.Context) {
 		return
 	}
 
-	// El token temporal del login no sirve para entrar a las demas rutas
-	if datos.Rol == RolVerificacion {
+	// Los tokens temporales (login y registro) no sirven para entrar a las demas rutas
+	if datos.Rol == RolVerificacion || datos.Rol == RolRegistroPendiente {
 		responderFiltro(ctx, NuevoError(http.StatusUnauthorized, "La sesion no es valida. Inicia sesion de nuevo."))
 		return
 	}

@@ -59,6 +59,24 @@ type CodigoVerificacion struct {
 	FechaModificacion time.Time `json:"FechaModificacion"`
 }
 
+// RegistroPendiente: quien se registro y todavia no confirma su correo.
+// El usuario se crea en la tabla usuario solo cuando escribe el codigo correcto.
+type RegistroPendiente struct {
+	Id                int       `json:"Id"`
+	Email             string    `json:"Email"`
+	Nombre            string    `json:"Nombre"`
+	Apellido          string    `json:"Apellido"`
+	FechaNacimiento   time.Time `json:"FechaNacimiento"`
+	VersionPolitica   string    `json:"VersionPolitica"`
+	ContrasenaHash    string    `json:"ContrasenaHash"` // la clave ya cifrada
+	CodigoHash        string    `json:"CodigoHash"`     // el codigo ya cifrado
+	FechaExpiracion   time.Time `json:"FechaExpiracion"`
+	FechaEnvio        time.Time `json:"FechaEnvio"`
+	Intentos          int       `json:"Intentos"`
+	FechaCreacion     time.Time `json:"FechaCreacion"`
+	FechaModificacion time.Time `json:"FechaModificacion"`
+}
+
 type CuentaSocial struct {
 	Id             int    `json:"Id"`
 	IdUsuario      *Ref   `json:"IdUsuario"`
@@ -129,7 +147,14 @@ type DatosRegistro struct {
 	AceptaTerminos  bool   `json:"acepta_terminos"`
 	VersionPolitica string `json:"version_politica"` // version de la politica de datos que acepto
 	FechaNacimiento string `json:"fecha_nacimiento"` // "2006-01-02"; obligatoria en el registro
-	ConfirmarCorreo bool   `json:"-"`                // true: la cuenta queda sin confirmar hasta escribir el codigo
+}
+
+// DatosCodigoRegistro: POST /v1/registro/verificar y /v1/registro/reenviar.
+// IdRegistroPendiente no lo manda la pagina: sale del token_verificacion.
+type DatosCodigoRegistro struct {
+	TokenVerificacion   string `json:"token_verificacion"`
+	Codigo              string `json:"codigo"`
+	IdRegistroPendiente int    `json:"-"`
 }
 
 // DatosUsuarioAdmin: el admin crea (POST /v1/admin/usuarios) o edita

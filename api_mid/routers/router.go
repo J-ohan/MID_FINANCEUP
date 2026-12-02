@@ -19,6 +19,8 @@ func init() {
 
 	// Usuarios (crud_auth)
 	beego.Router("/v1/registro", &controllers.AuthController{}, "post:PostRegistro")
+	beego.Router("/v1/registro/verificar", &controllers.AuthController{}, "post:PostVerificarRegistro")
+	beego.Router("/v1/registro/reenviar", &controllers.AuthController{}, "post:PostReenviarRegistro")
 	beego.Router("/v1/login", &controllers.AuthController{}, "post:PostLogin")
 	beego.Router("/v1/login/verificar", &controllers.AuthController{}, "post:PostVerificarCodigo")
 	beego.Router("/v1/login/reenviar", &controllers.AuthController{}, "post:PostReenviarCodigo")
