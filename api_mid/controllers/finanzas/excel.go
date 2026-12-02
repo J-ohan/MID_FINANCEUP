@@ -1,3 +1,5 @@
+// GUÍA: CONTROLLER de Excel: importar movimientos y exportar movimientos/inversiones.
+
 package finanzas
 
 import (

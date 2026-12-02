@@ -1,3 +1,5 @@
+// GUÍA: SERVICE: funciones de ayuda que usan los demás (categorías, revisar dueño, borrar).
+
 // Package finanzas tiene toda la logica del modulo de finanzas del MID:
 // resumen, libro mayor, Excel, metas, inversiones y la vista del admin.
 //

@@ -1,3 +1,5 @@
+// GUÍA: SERVICE: valida y guarda movimientos en crud_finanzas.
+
 package finanzas
 
 import (

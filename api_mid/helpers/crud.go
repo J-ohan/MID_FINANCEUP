@@ -1,3 +1,5 @@
+// GUÍA: HELPER: llama a los CRUD por HTTP (ConsultarUno, ConsultarLista, Crear, Actualizar, Borrar).
+
 package helpers
 
 import (

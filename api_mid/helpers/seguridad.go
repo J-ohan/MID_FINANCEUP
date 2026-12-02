@@ -1,3 +1,5 @@
+// GUÍA: HELPER: cifra claves y códigos (bcrypt).
+
 package helpers
 
 import (

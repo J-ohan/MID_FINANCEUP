@@ -1,3 +1,5 @@
+// GUÍA: HELPER: verifica el inicio de sesión con Google.
+
 package helpers
 
 import (
