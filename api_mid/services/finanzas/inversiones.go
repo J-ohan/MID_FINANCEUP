@@ -1,3 +1,5 @@
+// GUÍA: SERVICE: valida y guarda inversiones y su historial en crud_finanzas.
+
 package finanzas
 
 import (

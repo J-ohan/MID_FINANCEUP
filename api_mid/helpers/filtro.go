@@ -1,3 +1,5 @@
+// GUÍA: HELPER: revisa el token y los permisos ANTES de cada ruta.
+
 package helpers
 
 import (
@@ -29,6 +31,8 @@ import (
 var rutasPublicas = map[string]bool{
 	"GET /v1/estado":                true,
 	"POST /v1/registro":             true,
+	"POST /v1/registro/verificar":   true,
+	"POST /v1/registro/reenviar":    true,
 	"POST /v1/login":                true,
 	"POST /v1/login/verificar":      true,
 	"POST /v1/login/reenviar":       true,
@@ -36,6 +40,8 @@ var rutasPublicas = map[string]bool{
 	"POST /v1/recuperar-contrasena": true,
 	"PUT /v1/recuperar-contrasena":  true,
 	"GET /v1/preguntas-frecuentes":  true,
+	"GET /v1/textos/educacion":      true,
+	"GET /v1/textos/alianzas":       true,
 }
 
 // Catalogos publicos (solo lectura). Con ?usuario= si piden token.
@@ -63,9 +69,24 @@ var permisosDelPanel = []rutaDelPanel{
 	{"PUT", regexp.MustCompile(`^/v1/admin/usuarios/\d+$`), "usuarios.editar"},
 	{"PUT", regexp.MustCompile(`^/v1/admin/usuarios/\d+/estado$`), "usuarios.bloquear"},
 	{"GET", regexp.MustCompile(`^/v1/admin/(finanzas|libro-mayor)$`), "finanzas.ver"},
+	{"DELETE", regexp.MustCompile(`^/v1/admin/(lecciones|detalles-curso)/\d+$`), "cursos.editar"},
+	{"PUT", regexp.MustCompile(`^/v1/admin/(lecciones|detalles-curso)/\d+$`), "cursos.editar"},
+	{"POST", regexp.MustCompile(`^/v1/admin/cursos/\d+/(lecciones|detalles)$`), "cursos.editar"},
+	{"GET", regexp.MustCompile(`^/v1/admin/cursos/\d+/(lecciones|detalles)$`), "cursos.ver"},
+	{"GET", regexp.MustCompile(`^/v1/admin/instructores$`), "cursos.ver"},
 	{"POST", regexp.MustCompile(`^/v1/admin/cursos$`), "cursos.crear"},
 	{"PUT", regexp.MustCompile(`^/v1/admin/cursos/\d+$`), "cursos.editar"},
 	{"DELETE", regexp.MustCompile(`^/v1/admin/cursos/\d+$`), "cursos.eliminar"},
+	{"GET", regexp.MustCompile(`^/v1/admin/escuelas$`), "cursos.ver"},
+	{"POST", regexp.MustCompile(`^/v1/admin/(escuelas|instructores)$`), "cursos.crear"},
+	{"PUT", regexp.MustCompile(`^/v1/admin/(escuelas|instructores)/\d+$`), "cursos.editar"},
+	{"DELETE", regexp.MustCompile(`^/v1/admin/(escuelas|instructores)/\d+$`), "cursos.eliminar"},
+	{"GET", regexp.MustCompile(`^/v1/admin/lecciones/\d+/preguntas$`), "cursos.ver"},
+	{"POST", regexp.MustCompile(`^/v1/admin/lecciones/\d+/preguntas$`), "cursos.editar"},
+	{"PUT", regexp.MustCompile(`^/v1/admin/preguntas/\d+$`), "cursos.editar"},
+	{"DELETE", regexp.MustCompile(`^/v1/admin/preguntas/\d+$`), "cursos.editar"},
+	{"GET", regexp.MustCompile(`^/v1/admin/textos/educacion(/[a-z0-9._-]+)?$`), "cursos.ver"},
+	{"PUT", regexp.MustCompile(`^/v1/admin/textos/educacion/[a-z0-9._-]+$`), "cursos.editar"},
 	{"GET", regexp.MustCompile(`^/v1/admin/pqr$`), "pqr.ver"},
 	{"POST", regexp.MustCompile(`^/v1/admin/pqr/\d+/respuesta$`), "pqr.responder"},
 	{"DELETE", regexp.MustCompile(`^/v1/admin/pqr/\d+$`), "pqr.cerrar"},
@@ -74,6 +95,19 @@ var permisosDelPanel = []rutaDelPanel{
 	{"POST", regexp.MustCompile(`^/v1/admin/ofertas$`), "alianzas.crear"},
 	{"PUT", regexp.MustCompile(`^/v1/admin/ofertas/\d+$`), "alianzas.editar"},
 	{"DELETE", regexp.MustCompile(`^/v1/admin/ofertas/\d+$`), "alianzas.editar"},
+	{"POST", regexp.MustCompile(`^/v1/admin/aliados$`), "alianzas.crear"},
+	{"PUT", regexp.MustCompile(`^/v1/admin/aliados/\d+$`), "alianzas.editar"},
+	{"DELETE", regexp.MustCompile(`^/v1/admin/aliados/\d+$`), "alianzas.editar"},
+	{"GET", regexp.MustCompile(`^/v1/admin/aliados/\d+/asesores$`), "alianzas.ver"},
+	{"POST", regexp.MustCompile(`^/v1/admin/aliados/\d+/asesores$`), "alianzas.editar"},
+	{"PUT", regexp.MustCompile(`^/v1/admin/aliados/\d+/asesores/\d+$`), "alianzas.editar"},
+	{"DELETE", regexp.MustCompile(`^/v1/admin/aliados/\d+/asesores/\d+$`), "alianzas.editar"},
+	{"GET", regexp.MustCompile(`^/v1/admin/ofertas/\d+/(detalles|tarifas|preguntas)$`), "alianzas.ver"},
+	{"POST", regexp.MustCompile(`^/v1/admin/ofertas/\d+/(detalles|tarifas|preguntas)$`), "alianzas.editar"},
+	{"PUT", regexp.MustCompile(`^/v1/admin/ofertas/\d+/(detalles|tarifas|preguntas)/\d+$`), "alianzas.editar"},
+	{"DELETE", regexp.MustCompile(`^/v1/admin/ofertas/\d+/(detalles|tarifas|preguntas)/\d+$`), "alianzas.editar"},
+	{"GET", regexp.MustCompile(`^/v1/admin/textos/alianzas(/[a-z0-9_]+)?$`), "alianzas.ver"},
+	{"PUT", regexp.MustCompile(`^/v1/admin/textos/alianzas/[a-z0-9_]+$`), "alianzas.editar"},
 	{"GET", regexp.MustCompile(`^/v1/admin/actividad$`), "reportes.ver"},
 }
 
@@ -115,8 +149,8 @@ func FiltroAutenticacion(ctx *context.Context) {
 		return
 	}
 
-	// El token temporal del login no sirve para entrar a las demas rutas
-	if datos.Rol == RolVerificacion {
+	// Los tokens temporales (login y registro) no sirven para entrar a las demas rutas
+	if datos.Rol == RolVerificacion || datos.Rol == RolRegistroPendiente {
 		responderFiltro(ctx, NuevoError(http.StatusUnauthorized, "La sesion no es valida. Inicia sesion de nuevo."))
 		return
 	}

@@ -1,3 +1,5 @@
+// GUÍA: CONTROLLER del admin: finanzas y libro mayor de todos los usuarios.
+
 package finanzas
 
 import (

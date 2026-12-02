@@ -8,18 +8,6 @@ import (
 	"api_mid_financeup/services"
 )
 
-// GET /v1/admin/aliados  (bancos para el selector del formulario)
-func (c *NegocioController) GetAliadosAdmin() {
-
-	resultado, err := services.AliadosAdmin()
-	if err != nil {
-		helpers.ResponderError(&c.Controller, err)
-		return
-	}
-
-	helpers.Responder(&c.Controller, http.StatusOK, resultado)
-}
-
 // POST /v1/admin/ofertas  body: {"id_aliado", "categoria", "familia", "tasa_desde", "monto_minimo", "monto_maximo", ...}
 func (c *NegocioController) PostOfertaAdmin() {
 

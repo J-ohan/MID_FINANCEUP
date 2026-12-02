@@ -48,6 +48,8 @@ var textosDelCodigo = map[string][2]string{
 
 // propositoDelLogin: si la cuenta no ha confirmado el correo, el codigo del
 // login sirve para confirmarlo; si ya lo confirmo, es el codigo normal.
+// Solo aplica a cuentas ANTIGUAS: el registro nuevo (registro.go) ya no
+// crea cuentas sin confirmar (las viejas se borran con 16_borrar_cuentas_sin_confirmar.sql).
 func propositoDelLogin(usuario models.Usuario) string {
 	if !usuario.EmailVerificado {
 		return "verificar_registro"
@@ -308,6 +310,21 @@ func crearCodigo(usuario models.Usuario, proposito string, minutos int) error {
 	}
 
 	// 3. Enviarlo; si el correo falla, el codigo se anula
+	if err := enviarCodigoPorCorreo(usuario.Email, usuario.Nombre, proposito, codigo, minutos); err != nil {
+		if nuevoCodigo.Id > 0 {
+			nuevoCodigo.Activo = false
+			helpers.Actualizar(fmt.Sprintf("%s/codigo_verificacion/%d", helpers.UrlCrudAuth, nuevoCodigo.Id), nuevoCodigo)
+		}
+		return err
+	}
+
+	return nil
+}
+
+// enviarCodigoPorCorreo arma el correo verde con el codigo y lo envia.
+// Lo usan los codigos de la tabla codigo_verificacion y el registro pendiente.
+func enviarCodigoPorCorreo(email string, nombre string, proposito string, codigo string, minutos int) error {
+
 	asunto, motivo := textosDelCodigo[proposito][0], textosDelCodigo[proposito][1]
 
 	mensaje := fmt.Sprintf(`<!doctype html>
@@ -336,17 +353,9 @@ func crearCodigo(usuario models.Usuario, proposito string, minutos int) error {
     </td></tr>
   </table>
 </body>
-</html>`, html.EscapeString(usuario.Nombre), html.EscapeString(motivo), html.EscapeString(codigo), minutos)
+</html>`, html.EscapeString(nombre), html.EscapeString(motivo), html.EscapeString(codigo), minutos)
 
-	if err := helpers.EnviarCorreo(usuario.Email, asunto, mensaje); err != nil {
-		if nuevoCodigo.Id > 0 {
-			nuevoCodigo.Activo = false
-			helpers.Actualizar(fmt.Sprintf("%s/codigo_verificacion/%d", helpers.UrlCrudAuth, nuevoCodigo.Id), nuevoCodigo)
-		}
-		return err
-	}
-
-	return nil
+	return helpers.EnviarCorreo(email, asunto, mensaje)
 }
 
 // validarCodigo compara con el ultimo codigo activo: si es correcto lo anula, si no suma un intento.
@@ -389,15 +398,22 @@ func validarCodigo(idUsuario int, proposito string, codigoEscrito string) error 
 // Contrasena y sesion
 // ------------------------------------------------------------
 
-// guardarContrasena guarda la clave cifrada y quita intentos fallidos y bloqueo.
+// guardarContrasena cifra la clave y la guarda (ver guardarClaveCifrada).
 func guardarContrasena(idUsuario int, contrasena string) error {
 
-	credencial, existe, err := buscarCredencial(idUsuario)
+	hash, err := helpers.Cifrar(contrasena)
 	if err != nil {
 		return err
 	}
 
-	hash, err := helpers.Cifrar(contrasena)
+	return guardarClaveCifrada(idUsuario, hash)
+}
+
+// guardarClaveCifrada guarda una clave que YA viene cifrada (por ejemplo, la del
+// registro pendiente) y quita intentos fallidos y bloqueo.
+func guardarClaveCifrada(idUsuario int, hash string) error {
+
+	credencial, existe, err := buscarCredencial(idUsuario)
 	if err != nil {
 		return err
 	}
@@ -600,8 +616,12 @@ func ActualizarPerfil(idUsuario int, datos models.DatosPerfil) (map[string]inter
 	return ObtenerPerfil(idUsuario)
 }
 
-// Registrar crea la cuenta (usuario + clave + rol) y deja la sesion iniciada.
-// Si algo falla a la mitad, borra lo creado.
+// Registrar: POST /v1/registro.
+//   - Con CODIGOS_POR_CORREO prendido NO crea la cuenta: guarda un registro
+//     pendiente y envia el codigo (ver registro.go). La cuenta se crea cuando
+//     la persona confirma su correo.
+//   - Con los codigos apagados (PC sin Gmail) no hay como confirmar el correo:
+//     crea la cuenta de una vez y deja la sesion iniciada.
 func Registrar(datos models.DatosRegistro) (map[string]interface{}, error) {
 
 	if !datos.AceptaTerminos {
@@ -614,27 +634,14 @@ func Registrar(datos models.DatosRegistro) (map[string]interface{}, error) {
 		return nil, helpers.NuevoError(http.StatusBadRequest, "La fecha de nacimiento es obligatoria")
 	}
 
-	// Con los codigos prendidos la cuenta queda sin confirmar y se envia el codigo
-	datos.ConfirmarCorreo = codigosPorCorreo()
+	// Con los codigos prendidos: primero se confirma el correo, despues se crea la cuenta
+	if codigosPorCorreo() {
+		return guardarRegistroPendiente(datos)
+	}
 
 	nuevoUsuario, err := crearCuenta(datos)
 	if err != nil {
 		return nil, err
-	}
-
-	if datos.ConfirmarCorreo {
-		// Si el correo no sale, se borra la cuenta para que pueda intentar de nuevo
-		if err := crearCodigo(nuevoUsuario, "verificar_registro", minutosCodigoLogin); err != nil {
-			borrarUsuario(nuevoUsuario.Id)
-			return nil, err
-		}
-		// La bienvenida llega despues, cuando confirme el correo (VerificarCodigo),
-		// asi no le llegan dos correos al mismo tiempo
-		return map[string]interface{}{
-			"mensaje":         "Te enviamos un codigo a tu correo para confirmar la cuenta",
-			"requiere_codigo": true,
-			"id_usuario":      nuevoUsuario.Id,
-		}, nil
 	}
 
 	// Sin codigos la cuenta queda lista ya: la bienvenida sale de una vez
@@ -650,43 +657,72 @@ func Registrar(datos models.DatosRegistro) (map[string]interface{}, error) {
 	return sesion, nil
 }
 
-// crearCuenta valida los datos, crea el usuario, guarda su clave y le da el rol Usuario.
-// La usan el registro de la pagina y el admin cuando crea una cuenta.
-func crearCuenta(datos models.DatosRegistro) (models.Usuario, error) {
+// errCorreoRegistrado: el correo ya es de una cuenta.
+var errCorreoRegistrado = helpers.NuevoError(http.StatusConflict, "Ya existe un usuario con ese correo")
 
-	// 1. Validar
+// validarDatosRegistro revisa y limpia los datos del formulario.
+// La usan el registro (cuenta directa o pendiente) y el admin cuando crea una cuenta.
+// Devuelve el correo en minuscula y la fecha de nacimiento ya convertida.
+func validarDatosRegistro(datos *models.DatosRegistro) (string, time.Time, error) {
+
 	datos.Nombre = strings.TrimSpace(datos.Nombre)
 	datos.Apellido = strings.TrimSpace(datos.Apellido)
 
 	if utf8.RuneCountInString(datos.Nombre) < 3 || utf8.RuneCountInString(datos.Apellido) < 3 {
-		return models.Usuario{}, helpers.NuevoError(http.StatusBadRequest, "El nombre y el apellido deben tener minimo 3 letras")
+		return "", time.Time{}, helpers.NuevoError(http.StatusBadRequest, "El nombre y el apellido deben tener minimo 3 letras")
 	}
 
 	email, err := normalizarEmail(datos.Email)
 	if err != nil {
-		return models.Usuario{}, err
+		return "", time.Time{}, err
 	}
 
 	if err := validarContrasena(datos.Contrasena); err != nil {
-		return models.Usuario{}, err
+		return "", time.Time{}, err
 	}
 
 	// La fecha de nacimiento es opcional cuando el admin crea la cuenta
 	var fechaNacimiento time.Time
 	if datos.FechaNacimiento != "" {
 		if fechaNacimiento, err = validarFechaNacimiento(datos.FechaNacimiento); err != nil {
-			return models.Usuario{}, err
+			return "", time.Time{}, err
 		}
 	}
 
-	// 2. El correo no debe estar registrado
-	if _, existe, err := buscarUsuarioPorEmail(email); err != nil {
-		return models.Usuario{}, err
-	} else if existe {
-		return models.Usuario{}, helpers.NuevoError(http.StatusConflict, "Ya existe un usuario con ese correo")
+	return email, fechaNacimiento, nil
+}
+
+// correoLibre devuelve error 409 si el correo ya es de una cuenta.
+func correoLibre(email string) error {
+
+	_, existe, err := buscarUsuarioPorEmail(email)
+	if err != nil {
+		return err
+	}
+	if existe {
+		return errCorreoRegistrado
 	}
 
-	// 3. Crear el usuario (la cedula es opcional: vacia se guarda NULL)
+	return nil
+}
+
+// crearCuenta valida los datos, crea el usuario, guarda su clave y le da el rol Usuario.
+// La usan el registro sin codigos por correo y el admin cuando crea una cuenta.
+// La cuenta queda con el correo confirmado.
+func crearCuenta(datos models.DatosRegistro) (models.Usuario, error) {
+
+	// 1. Validar
+	email, fechaNacimiento, err := validarDatosRegistro(&datos)
+	if err != nil {
+		return models.Usuario{}, err
+	}
+
+	// 2. El correo no debe estar registrado
+	if err := correoLibre(email); err != nil {
+		return models.Usuario{}, err
+	}
+
+	// 3. Armar el usuario (la cedula es opcional: vacia se guarda NULL)
 	nuevoUsuario := models.Usuario{
 		Nombre:          datos.Nombre,
 		Apellido:        datos.Apellido,
@@ -696,7 +732,7 @@ func crearCuenta(datos models.DatosRegistro) (models.Usuario, error) {
 		Direccion:       strings.TrimSpace(datos.Direccion),
 		FechaNacimiento: fechaNacimiento,
 		AceptaTerminos:  datos.AceptaTerminos,
-		EmailVerificado: !datos.ConfirmarCorreo, // la cuenta que crea el admin ya queda confirmada
+		EmailVerificado: true,
 		Estado:          "activo",
 		Activo:          true,
 	}
@@ -715,12 +751,31 @@ func crearCuenta(datos models.DatosRegistro) (models.Usuario, error) {
 		nuevoUsuario.VersionPolitica = strings.TrimSpace(datos.VersionPolitica)
 	}
 
-	if err := helpers.Crear(helpers.UrlCrudAuth+"/usuario", nuevoUsuario, &nuevoUsuario); err != nil {
+	// 4. Cifrar la clave y guardar todo
+	hash, err := helpers.Cifrar(datos.Contrasena)
+	if err != nil {
 		return models.Usuario{}, err
 	}
 
-	// 4. Clave y rol (si falla, se deshace todo)
-	if guardarContrasena(nuevoUsuario.Id, datos.Contrasena) != nil || asignarRolUsuario(nuevoUsuario.Id) != nil {
+	return crearUsuarioConClave(nuevoUsuario, hash)
+}
+
+// crearUsuarioConClave guarda el usuario, su clave (YA cifrada) y el rol Usuario.
+// La usan crearCuenta y VerificarRegistro. Si algo falla a la mitad, borra lo creado.
+func crearUsuarioConClave(nuevoUsuario models.Usuario, hash string) (models.Usuario, error) {
+
+	// 1. El usuario
+	if err := helpers.Crear(helpers.UrlCrudAuth+"/usuario", nuevoUsuario, &nuevoUsuario); err != nil {
+		// Dos registros con el mismo correo al mismo tiempo: la base (email UNIQUE)
+		// deja pasar solo uno; al otro se le dice el motivo real
+		if correoLibre(nuevoUsuario.Email) == errCorreoRegistrado {
+			return models.Usuario{}, errCorreoRegistrado
+		}
+		return models.Usuario{}, err
+	}
+
+	// 2. Clave y rol (si falla, se deshace todo)
+	if guardarClaveCifrada(nuevoUsuario.Id, hash) != nil || asignarRolUsuario(nuevoUsuario.Id) != nil {
 		borrarUsuario(nuevoUsuario.Id)
 		return models.Usuario{}, helpers.NuevoError(http.StatusBadGateway, "No se pudo completar el registro, intenta de nuevo")
 	}
@@ -839,7 +894,7 @@ func VerificarCodigo(datos models.DatosCodigo) (map[string]interface{}, error) {
 		return nil, err
 	}
 
-	// Primer codigo de una cuenta nueva: el correo queda confirmado
+	// Cuenta antigua sin confirmar: con este codigo el correo queda confirmado
 	if !usuario.EmailVerificado {
 		usuario.EmailVerificado = true
 		if err := helpers.Actualizar(fmt.Sprintf("%s/usuario/%d", helpers.UrlCrudAuth, usuario.Id), usuario); err != nil {

@@ -1,3 +1,5 @@
+// GUÍA: todos los mensajes de error de finanzas. Para cambiar un mensaje, cámbialo aquí.
+
 package finanzas
 
 import (

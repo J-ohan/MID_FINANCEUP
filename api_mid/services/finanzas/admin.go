@@ -1,3 +1,5 @@
+// GUÍA: SERVICE: junta las finanzas de todos los usuarios para el admin.
+
 package finanzas
 
 import (

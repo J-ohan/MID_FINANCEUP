@@ -1,3 +1,5 @@
+// GUÍA: SERVICE: valida y guarda metas y abonos en crud_finanzas.
+
 package finanzas
 
 import (
