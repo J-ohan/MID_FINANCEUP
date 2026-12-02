@@ -11,3 +11,4 @@ api_mid/credentials/
 api_mid/token/
 .env.example
 CLAUDE.md
+api_mid/storage/pqr_adjuntos/

@@ -329,32 +329,41 @@ func enviarCodigoPorCorreo(email string, nombre string, proposito string, codigo
 
 	mensaje := fmt.Sprintf(`<!doctype html>
 <html lang="es">
-<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>FinanceUp</title></head>
-<body style="margin:0;padding:0;background-color:#f1f5f4;font-family:Arial,Helvetica,sans-serif;color:#18332f">
-  <table role="presentation" width="100%%" cellspacing="0" cellpadding="0" border="0" style="background-color:#f1f5f4;padding:32px 12px">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1.0">
+  <meta name="color-scheme" content="light">
+  <title>Verificación de seguridad · FinanceUp</title>
+</head>
+<body style="margin:0;padding:0;background:#f5f5f7;color:#1d1d1f;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;-webkit-text-size-adjust:100%%">
+  <table role="presentation" width="100%%" cellspacing="0" cellpadding="0" border="0" style="width:100%%;background:#f5f5f7;padding:36px 12px">
     <tr><td align="center">
-      <table role="presentation" width="100%%" cellspacing="0" cellpadding="0" border="0" style="max-width:560px;background:#ffffff;border-radius:16px;overflow:hidden">
-        <tr><td style="background:#145c4b;padding:24px 32px">
-          <div style="font-size:23px;font-weight:bold;letter-spacing:-0.5px;color:#ffffff">Finance<span style="color:#8ee0bd">Up</span></div>
-          <div style="padding-top:5px;font-size:12px;color:#d5eee5">Tus finanzas, bajo control</div>
+      <table role="presentation" width="100%%" cellspacing="0" cellpadding="0" border="0" style="width:100%%;max-width:500px;background:#ffffff;border:1px solid #e6e6eb;border-radius:16px;overflow:hidden">
+        <tr><td height="5" style="height:5px;background:#1e7a3b;font-size:0;line-height:0">&nbsp;</td></tr>
+        <tr><td style="padding:24px 32px 20px;border-bottom:1px solid #e6e6eb">
+          <div style="font-size:23px;line-height:1.2;font-weight:750;letter-spacing:-0.6px;color:#1d1d1f">Finance<span style="color:#1e7a3b">Up</span></div>
+          <div style="padding-top:5px;font-size:12px;line-height:1.4;color:#6e6e73">Tus finanzas, bajo control</div>
         </td></tr>
         <tr><td style="padding:32px">
-          <div style="display:inline-block;padding:7px 11px;border-radius:20px;background:#e9f6f0;color:#176b52;font-size:12px;font-weight:bold">VERIFICACIÓN DE SEGURIDAD</div>
-          <h1 style="margin:20px 0 12px;font-size:23px;line-height:1.3;color:#18332f">Hola %s</h1>
-          <p style="margin:0;font-size:15px;line-height:1.6;color:#52645f">Ingresa este código para %s en tu cuenta de FinanceUp:</p>
-          <table role="presentation" width="100%%" cellspacing="0" cellpadding="0" border="0" style="margin:24px 0">
-            <tr><td align="center" style="padding:20px 12px;background:#f0f8f4;border:1px solid #d8eee2;border-radius:12px;font-size:32px;font-weight:bold;letter-spacing:9px;color:#145c4b">%s</td></tr>
+          <div style="display:inline-block;padding:6px 10px;border:1px solid #dcf0e1;border-radius:999px;background:#eef8f0;color:#176431;font-size:11px;line-height:1.2;font-weight:700;letter-spacing:0.5px">VERIFICACIÓN DE SEGURIDAD</div>
+          <h1 style="margin:20px 0 8px;font-size:24px;line-height:1.3;font-weight:700;letter-spacing:-0.4px;color:#1d1d1f">Hola %s</h1>
+          <p style="margin:0;font-size:15px;line-height:1.65;color:#515154">Ingresa este código para %s en tu cuenta de FinanceUp.</p>
+          <p style="margin:26px 0 9px;font-size:11px;line-height:1.4;font-weight:700;letter-spacing:0.7px;color:#6e6e73">TU CÓDIGO</p>
+          <table role="presentation" width="100%%" cellspacing="0" cellpadding="0" border="0" style="width:100%%">
+            <tr><td align="center" style="padding:20px 10px;border:1px solid #dcf0e1;border-radius:12px;background:#eef8f0;color:#176431;font-family:'Courier New',Courier,monospace;font-size:34px;line-height:1.25;font-weight:700;letter-spacing:10px;white-space:nowrap">%s</td></tr>
           </table>
-          <p style="margin:0 0 12px;font-size:14px;line-height:1.6;color:#52645f">Este código vence en <strong style="color:#18332f">%d minutos</strong> y solo se puede usar una vez.</p>
-          <p style="margin:0;font-size:14px;line-height:1.6;color:#52645f">Si no solicitaste este código, puedes ignorar este mensaje. Por seguridad, nunca compartas tu código.</p>
+          <table role="presentation" width="100%%" cellspacing="0" cellpadding="0" border="0" style="width:100%%;margin-top:20px">
+            <tr><td width="3" style="width:3px;background:#1e7a3b;border-radius:3px;font-size:0;line-height:0">&nbsp;</td><td style="padding:2px 0 2px 12px;font-size:13px;line-height:1.55;color:#515154">Este código vence en <strong style="color:#1d1d1f">%d minutos</strong> y solo se puede usar una vez.</td></tr>
+          </table>
+          <p style="margin:20px 0 0;font-size:13px;line-height:1.6;color:#6e6e73">Si no solicitaste este código, puedes ignorar este mensaje. Por seguridad, nunca lo compartas.</p>
         </td></tr>
-        <tr><td style="padding:18px 32px;background:#f8faf9;border-top:1px solid #edf1ef;font-size:12px;line-height:1.5;color:#778681">Este es un mensaje automático de FinanceUp. Por favor, no respondas a este correo.</td></tr>
+        <tr><td style="padding:17px 32px;background:#fafafc;border-top:1px solid #e6e6eb;font-size:11px;line-height:1.6;color:#6e6e73">Mensaje automático de FinanceUp. Por favor, no respondas a este correo.</td></tr>
       </table>
+      <p style="margin:16px 0 0;font-size:11px;line-height:1.5;color:#86868b">© FinanceUp</p>
     </td></tr>
   </table>
 </body>
 </html>`, html.EscapeString(nombre), html.EscapeString(motivo), html.EscapeString(codigo), minutos)
-
 	return helpers.EnviarCorreo(email, asunto, mensaje)
 }
 
