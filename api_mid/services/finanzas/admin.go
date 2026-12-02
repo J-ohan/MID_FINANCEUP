@@ -1,3 +1,8 @@
+<<<<<<< HEAD
+=======
+// GUÍA: SERVICE: junta las finanzas de todos los usuarios para el admin.
+
+>>>>>>> c1322499afa0b9b00e9b7ed59ed7ee3a2b6acea9
 package finanzas
 
 import (
@@ -44,6 +49,7 @@ func FinanzasAdmin() (map[string]interface{}, error) {
 		return nil, err
 	}
 
+<<<<<<< HEAD
 	// 3. Armar las tres listas poniendo el nombre del usuario
 	listaMovimientos := []map[string]interface{}{}
 	for _, movimiento := range movimientos {
@@ -54,6 +60,30 @@ func FinanzasAdmin() (map[string]interface{}, error) {
 			"concepto": movimiento.Nombre,
 			"tipo":     tipoMovimiento(movimiento),
 			"valor":    movimiento.Monto,
+=======
+	categorias, err := categoriasPorId()
+
+	if err != nil {
+		return nil, err
+	}
+
+	// 3. Armar las tres listas poniendo el nombre del usuario
+	listaMovimientos := []map[string]interface{}{}
+	for _, movimiento := range movimientos {
+		categoria := ""
+		if movimiento.IdCategoria != nil {
+			categoria = categorias[movimiento.IdCategoria.Id].Nombre
+		}
+
+		listaMovimientos = append(listaMovimientos, map[string]interface{}{
+			"id":        movimiento.Id,
+			"usuario":   nombres[movimiento.IdUsuario],
+			"fecha":     movimiento.Fecha.Format("2006-01-02"),
+			"concepto":  movimiento.Nombre,
+			"categoria": categoria,
+			"tipo":      tipoMovimiento(movimiento),
+			"valor":     movimiento.Monto,
+>>>>>>> c1322499afa0b9b00e9b7ed59ed7ee3a2b6acea9
 		})
 	}
 

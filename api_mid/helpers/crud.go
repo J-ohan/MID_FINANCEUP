@@ -1,9 +1,18 @@
+<<<<<<< HEAD
+=======
+// GUÍA: HELPER: llama a los CRUD por HTTP (ConsultarUno, ConsultarLista, Crear, Actualizar, Borrar).
+
+>>>>>>> c1322499afa0b9b00e9b7ed59ed7ee3a2b6acea9
 package helpers
 
 import (
 	"bytes"
 	"encoding/json"
 	"io"
+<<<<<<< HEAD
+=======
+	"log"
+>>>>>>> c1322499afa0b9b00e9b7ed59ed7ee3a2b6acea9
 	"net/http"
 )
 
@@ -74,7 +83,13 @@ func Crear(url string, datos interface{}, respuesta interface{}) error {
 	body, _ := io.ReadAll(response.Body)
 
 	if response.StatusCode != http.StatusCreated {
+<<<<<<< HEAD
 		return NuevoError(http.StatusBadRequest, "No se pudo guardar: "+string(body))
+=======
+		// El detalle del CRUD queda en la consola del MID, no se le muestra al usuario
+		log.Println("CRUD no guardo", url, string(body))
+		return NuevoError(http.StatusBadRequest, "No se pudo guardar el registro")
+>>>>>>> c1322499afa0b9b00e9b7ed59ed7ee3a2b6acea9
 	}
 
 	if respuesta != nil {
@@ -87,6 +102,10 @@ func Crear(url string, datos interface{}, respuesta interface{}) error {
 // Actualizar reemplaza un registro (PUT /v1/tabla/5).
 // OJO: el PUT del CRUD reemplaza TODO el registro, por eso
 // siempre se manda el registro completo.
+<<<<<<< HEAD
+=======
+// El CRUD siempre responde 200: si guardo manda "OK" y si no, el texto del error.
+>>>>>>> c1322499afa0b9b00e9b7ed59ed7ee3a2b6acea9
 func Actualizar(url string, datos interface{}) error {
 
 	jsonDatos, _ := json.Marshal(datos)
@@ -101,7 +120,21 @@ func Actualizar(url string, datos interface{}) error {
 		return NuevoError(http.StatusBadGateway, "No fue posible comunicarse con un CRUD: "+url)
 	}
 
+<<<<<<< HEAD
 	response.Body.Close()
+=======
+	defer response.Body.Close()
+
+	body, _ := io.ReadAll(response.Body)
+
+	var texto string
+	json.Unmarshal(body, &texto)
+
+	if texto != "OK" {
+		log.Println("CRUD no actualizo", url, string(body))
+		return NuevoError(http.StatusBadRequest, "No se pudo actualizar el registro")
+	}
+>>>>>>> c1322499afa0b9b00e9b7ed59ed7ee3a2b6acea9
 
 	return nil
 }
@@ -123,3 +156,19 @@ func Borrar(url string) error {
 
 	return nil
 }
+<<<<<<< HEAD
+=======
+
+// El CRUD educativo devuelve null si la consulta no tiene filas y un texto si falla.
+func ConsultarListaEducacion(url string, destino interface{}) error {
+	respuesta, err := http.Get(url)
+	if err != nil {
+		return NuevoError(http.StatusBadGateway, "El CRUD de educación no responde")
+	}
+	defer respuesta.Body.Close()
+	if respuesta.StatusCode != 200 || json.NewDecoder(respuesta.Body).Decode(destino) != nil {
+		return NuevoError(http.StatusBadGateway, "No se pudo consultar el CRUD de educación")
+	}
+	return nil
+}
+>>>>>>> c1322499afa0b9b00e9b7ed59ed7ee3a2b6acea9

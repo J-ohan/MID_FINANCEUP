@@ -1,3 +1,8 @@
+<<<<<<< HEAD
+=======
+// GUÍA: CONTROLLER del panel: GET /v1/resumen-financiero. Solo lee, llama al service y responde.
+
+>>>>>>> c1322499afa0b9b00e9b7ed59ed7ee3a2b6acea9
 // Package finanzas tiene los controladores del modulo de finanzas.
 //
 // Un controlador NO tiene logica: solo hace 3 pasos (seccion 6.6 de la guia):

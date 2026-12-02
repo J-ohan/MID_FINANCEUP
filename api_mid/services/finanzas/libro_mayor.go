@@ -1,3 +1,8 @@
+<<<<<<< HEAD
+=======
+// GUÍA: SERVICE: valida y guarda movimientos en crud_finanzas.
+
+>>>>>>> c1322499afa0b9b00e9b7ed59ed7ee3a2b6acea9
 package finanzas
 
 import (
@@ -12,11 +17,21 @@ import (
 
 // ============================================================
 // LIBRO MAYOR (tabla movimiento_ingreso_egreso)
+<<<<<<< HEAD
 // GET /v1/movimientos/usuario/:id
 //
 // Crear, editar o borrar UN movimiento no esta aqui: la pagina
 // lo hace directo en crud_finanzas (POST/PUT/DELETE
 // /v1/movimiento_ingreso_egreso), como dice la guia.
+=======
+// GET    /v1/movimientos/usuario/:id
+// POST   /v1/movimientos
+// PUT    /v1/movimientos/:id
+// DELETE /v1/movimientos/:id
+//
+// Crear y editar usan las mismas reglas que una fila del Excel
+// (nuevoMovimiento), asi el formulario y la importacion no se contradicen.
+>>>>>>> c1322499afa0b9b00e9b7ed59ed7ee3a2b6acea9
 // ============================================================
 
 // validarFiltros revisa que los filtros que llegan en la URL tengan
@@ -205,3 +220,92 @@ func nuevoMovimiento(idUsuario int, fila models.FilaExcel, categoriaPorNombre ma
 
 	return movimiento, nil
 }
+<<<<<<< HEAD
+=======
+
+// CrearMovimiento guarda un movimiento nuevo a nombre de idUsuario
+// (el usuario del token, nunca uno que llegue en el body).
+func CrearMovimiento(idUsuario int, datos models.FilaExcel) (map[string]interface{}, error) {
+
+	// 1. El usuario debe existir
+	if err := usuarioExiste(idUsuario); err != nil {
+		return nil, err
+	}
+
+	// 2. Las categorias, para pasar el nombre a su Id
+	categorias, err := categoriasPorId()
+
+	if err != nil {
+		return nil, err
+	}
+
+	// 3. Revisar los datos con las reglas del Excel
+	movimiento, err := nuevoMovimiento(idUsuario, datos, categoriasPorNombre(categorias))
+
+	if err != nil {
+		return nil, err
+	}
+
+	// 4. Guardar; el CRUD responde el movimiento con su Id
+	var creado models.Movimiento
+
+	if err := helpers.Crear(helpers.UrlCrudFinanzas+"/movimiento_ingreso_egreso", movimiento, &creado); err != nil {
+		return nil, err
+	}
+
+	return armarMovimiento(creado, categorias), nil
+}
+
+// EditarMovimiento cambia los datos de un movimiento.
+// idUsuario es el dueno que debe tener (0 si lo pide un admin).
+func EditarMovimiento(idMovimiento int, idUsuario int, datos models.FilaExcel) (map[string]interface{}, error) {
+
+	// 1. Traer el movimiento completo (404 si no existe o es de otro)
+	registro, direccion, err := registroDelUsuario("movimiento_ingreso_egreso", idMovimiento, idUsuario, mensajeMovimientoNoExiste)
+
+	if err != nil {
+		return nil, err
+	}
+
+	// 2. Revisar los datos nuevos; el dueno sigue siendo el mismo
+	categorias, err := categoriasPorId()
+
+	if err != nil {
+		return nil, err
+	}
+
+	dueno, _ := registro["IdUsuario"].(float64)
+	movimiento, err := nuevoMovimiento(int(dueno), datos, categoriasPorNombre(categorias))
+
+	if err != nil {
+		return nil, err
+	}
+
+	// 3. Cambiar solo los campos del formulario y guardar todo
+	registro["Nombre"] = movimiento.Nombre
+	registro["Monto"] = movimiento.Monto
+	registro["EsIngreso"] = movimiento.EsIngreso
+	registro["Fecha"] = movimiento.Fecha
+	registro["MetodoPago"] = movimiento.MetodoPago
+	registro["Observaciones"] = movimiento.Observaciones
+	registro["IdCategoria"] = movimiento.IdCategoria // nil = sin categoria
+
+	if err := helpers.Actualizar(direccion, registro); err != nil {
+		return nil, err
+	}
+
+	movimiento.Id = idMovimiento
+
+	return armarMovimiento(movimiento, categorias), nil
+}
+
+// BorrarMovimiento deja el movimiento como borrado (Activo = false).
+func BorrarMovimiento(idMovimiento int, idUsuario int) (map[string]interface{}, error) {
+
+	if err := borrarRegistro("movimiento_ingreso_egreso", idMovimiento, idUsuario, mensajeMovimientoNoExiste); err != nil {
+		return nil, err
+	}
+
+	return map[string]interface{}{"mensaje": "Movimiento eliminado", "id": idMovimiento}, nil
+}
+>>>>>>> c1322499afa0b9b00e9b7ed59ed7ee3a2b6acea9

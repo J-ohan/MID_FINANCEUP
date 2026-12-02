@@ -27,7 +27,11 @@ func leccionesCompletadas(idUsuario int) (map[int]bool, []models.ProgresoLeccion
 
 	var avances []models.ProgresoLeccion
 
+<<<<<<< HEAD
 	if err := helpers.ConsultarLista(fmt.Sprintf("%s/progreso_leccion?query=id_usuario:%d,completado:true&limit=10000", helpers.UrlCrudEducacion, idUsuario), &avances); err != nil {
+=======
+	if err := helpers.ConsultarListaEducacion(fmt.Sprintf("%s/progreso_leccion?query=id_usuario:%d,completado:true&limit=-1", helpers.UrlCrudEducacion, idUsuario), &avances); err != nil {
+>>>>>>> c1322499afa0b9b00e9b7ed59ed7ee3a2b6acea9
 		return nil, nil, err
 	}
 
@@ -40,6 +44,7 @@ func leccionesCompletadas(idUsuario int) (map[int]bool, []models.ProgresoLeccion
 }
 
 // progresoDelCurso trae el registro de progreso_educativo (si existe).
+<<<<<<< HEAD
 func progresoDelCurso(idUsuario int, idCurso int) (models.ProgresoEducativo, bool) {
 
 	var progresos []models.ProgresoEducativo
@@ -51,6 +56,41 @@ func progresoDelCurso(idUsuario int, idCurso int) (models.ProgresoEducativo, boo
 	}
 
 	return progresos[0], true
+=======
+func progresoDelCurso(idUsuario int, idCurso int) (models.ProgresoEducativo, error) {
+
+	var progresos []models.ProgresoEducativo
+
+	if err := helpers.ConsultarListaEducacion(fmt.Sprintf("%s/progreso_educativo?query=id_usuario:%d,id_modulo:%d&limit=1", helpers.UrlCrudEducacion, idUsuario, idCurso), &progresos); err != nil {
+		return models.ProgresoEducativo{}, err
+	}
+
+	if len(progresos) == 0 {
+		return models.ProgresoEducativo{IdUsuario: idUsuario, IdModulo: &models.Ref{Id: idCurso}, Activo: true}, nil
+	}
+
+	return progresos[0], nil
+}
+
+// El listado recibido contiene únicamente las lecciones activas del curso.
+func avanceActivo(lecciones []models.Leccion, completadas map[int]bool) (int, int) {
+	vistas := 0
+	for _, l := range lecciones {
+		if completadas[l.Id] {
+			vistas++
+		}
+	}
+	if len(lecciones) == 0 {
+		return 0, 0
+	}
+	return vistas, vistas * 100 / len(lecciones)
+}
+
+func leccionesActivas(idCurso int) ([]models.Leccion, error) {
+	var lista []models.Leccion
+	err := helpers.ConsultarListaEducacion(fmt.Sprintf("%s/leccion?query=id_modulo:%d,activo:true&sortby=NumeroLeccion,Id&order=asc&limit=-1", helpers.UrlCrudEducacion, idCurso), &lista)
+	return lista, err
+>>>>>>> c1322499afa0b9b00e9b7ed59ed7ee3a2b6acea9
 }
 
 // guardar hace POST si el registro es nuevo (Id = 0) o PUT si ya existe.
@@ -94,6 +134,7 @@ func Catalogo() ([]map[string]interface{}, error) {
 	var cursos []models.ModuloEducativo
 	var instructores []models.Instructor
 
+<<<<<<< HEAD
 	if err := helpers.ConsultarLista(helpers.UrlCrudEducacion+"/escuela?query=activo:true&sortby=Orden&order=asc&limit=1000", &escuelas); err != nil {
 		return nil, err
 	}
@@ -103,6 +144,17 @@ func Catalogo() ([]map[string]interface{}, error) {
 	}
 
 	if err := helpers.ConsultarLista(helpers.UrlCrudEducacion+"/instructor?limit=1000", &instructores); err != nil {
+=======
+	if err := helpers.ConsultarListaEducacion(helpers.UrlCrudEducacion+"/escuela?query=activo:true&sortby=Orden,Id&order=asc&limit=-1", &escuelas); err != nil {
+		return nil, err
+	}
+
+	if err := helpers.ConsultarListaEducacion(helpers.UrlCrudEducacion+"/modulo_educativo?query=activo:true&limit=-1", &cursos); err != nil {
+		return nil, err
+	}
+
+	if err := helpers.ConsultarListaEducacion(helpers.UrlCrudEducacion+"/instructor?limit=-1", &instructores); err != nil {
+>>>>>>> c1322499afa0b9b00e9b7ed59ed7ee3a2b6acea9
 		return nil, err
 	}
 
@@ -123,6 +175,10 @@ func Catalogo() ([]map[string]interface{}, error) {
 		datos := datosCurso(curso)
 		datos["instructor"] = ""
 		if curso.IdInstructor != nil {
+<<<<<<< HEAD
+=======
+			datos["id_instructor"] = curso.IdInstructor.Id
+>>>>>>> c1322499afa0b9b00e9b7ed59ed7ee3a2b6acea9
 			datos["instructor"] = instructorPorId[curso.IdInstructor.Id]
 		}
 
@@ -156,7 +212,11 @@ func Catalogo() ([]map[string]interface{}, error) {
 func DetalleCurso(id int, idUsuario int) (map[string]interface{}, error) {
 
 	// 1. El curso y su instructor
+<<<<<<< HEAD
 	curso, err := buscarCurso(id)
+=======
+	curso, err := buscarCursoActivo(id)
+>>>>>>> c1322499afa0b9b00e9b7ed59ed7ee3a2b6acea9
 
 	if err != nil {
 		return nil, err
@@ -170,7 +230,11 @@ func DetalleCurso(id int, idUsuario int) (map[string]interface{}, error) {
 	// 2. "Lo que aprenderas" y requisitos
 	var detalles []models.ModuloDetalle
 
+<<<<<<< HEAD
 	if err := helpers.ConsultarLista(fmt.Sprintf("%s/modulo_detalle?query=id_modulo:%d,activo:true&sortby=Orden&order=asc&limit=1000", helpers.UrlCrudEducacion, id), &detalles); err != nil {
+=======
+	if err := helpers.ConsultarListaEducacion(fmt.Sprintf("%s/modulo_detalle?query=id_modulo:%d,activo:true&sortby=Orden,Id&order=asc&limit=-1", helpers.UrlCrudEducacion, id), &detalles); err != nil {
+>>>>>>> c1322499afa0b9b00e9b7ed59ed7ee3a2b6acea9
 		return nil, err
 	}
 
@@ -186,9 +250,14 @@ func DetalleCurso(id int, idUsuario int) (map[string]interface{}, error) {
 	}
 
 	// 3. Lecciones en orden
+<<<<<<< HEAD
 	var lecciones []models.Leccion
 
 	if err := helpers.ConsultarLista(fmt.Sprintf("%s/leccion?query=id_modulo:%d,activo:true&sortby=NumeroLeccion&order=asc&limit=1000", helpers.UrlCrudEducacion, id), &lecciones); err != nil {
+=======
+	lecciones, err := leccionesActivas(id)
+	if err != nil {
+>>>>>>> c1322499afa0b9b00e9b7ed59ed7ee3a2b6acea9
 		return nil, err
 	}
 
@@ -196,6 +265,7 @@ func DetalleCurso(id int, idUsuario int) (map[string]interface{}, error) {
 	completadas := map[int]bool{}
 
 	if idUsuario > 0 {
+<<<<<<< HEAD
 		completadas, _, _ = leccionesCompletadas(idUsuario)
 	}
 
@@ -208,6 +278,18 @@ func DetalleCurso(id int, idUsuario int) (map[string]interface{}, error) {
 			cuantas++
 		}
 
+=======
+		completadas, _, err = leccionesCompletadas(idUsuario)
+		if err != nil {
+			return nil, err
+		}
+	}
+
+	listaLecciones := []map[string]interface{}{}
+
+	for _, leccion := range lecciones {
+
+>>>>>>> c1322499afa0b9b00e9b7ed59ed7ee3a2b6acea9
 		listaLecciones = append(listaLecciones, map[string]interface{}{
 			"id":           leccion.Id,
 			"titulo":       leccion.Titulo,
@@ -218,10 +300,14 @@ func DetalleCurso(id int, idUsuario int) (map[string]interface{}, error) {
 		})
 	}
 
+<<<<<<< HEAD
 	progreso := 0
 	if len(lecciones) > 0 {
 		progreso = cuantas * 100 / len(lecciones)
 	}
+=======
+	_, progreso := avanceActivo(lecciones, completadas)
+>>>>>>> c1322499afa0b9b00e9b7ed59ed7ee3a2b6acea9
 
 	// 5. Armar el curso completo
 	datos := datosCurso(curso)
@@ -247,11 +333,19 @@ func ProgresoEducativo(idUsuario int) (map[string]interface{}, error) {
 	var cursos []models.ModuloEducativo
 	var avances []models.ProgresoEducativo
 
+<<<<<<< HEAD
 	if err := helpers.ConsultarLista(helpers.UrlCrudEducacion+"/modulo_educativo?query=activo:true&limit=1000", &cursos); err != nil {
 		return nil, err
 	}
 
 	if err := helpers.ConsultarLista(fmt.Sprintf("%s/progreso_educativo?query=id_usuario:%d&limit=1000", helpers.UrlCrudEducacion, idUsuario), &avances); err != nil {
+=======
+	if err := helpers.ConsultarListaEducacion(helpers.UrlCrudEducacion+"/modulo_educativo?query=activo:true&limit=-1", &cursos); err != nil {
+		return nil, err
+	}
+
+	if err := helpers.ConsultarListaEducacion(fmt.Sprintf("%s/progreso_educativo?query=id_usuario:%d&limit=-1", helpers.UrlCrudEducacion, idUsuario), &avances); err != nil {
+>>>>>>> c1322499afa0b9b00e9b7ed59ed7ee3a2b6acea9
 		return nil, err
 	}
 
@@ -262,6 +356,24 @@ func ProgresoEducativo(idUsuario int) (map[string]interface{}, error) {
 		}
 	}
 
+<<<<<<< HEAD
+=======
+	completadas, _, err := leccionesCompletadas(idUsuario)
+	if err != nil {
+		return nil, err
+	}
+	var lecciones []models.Leccion
+	if err := helpers.ConsultarListaEducacion(helpers.UrlCrudEducacion+"/leccion?query=activo:true&limit=-1", &lecciones); err != nil {
+		return nil, err
+	}
+	porCurso := map[int][]models.Leccion{}
+	for _, l := range lecciones {
+		if l.IdModulo != nil {
+			porCurso[l.IdModulo.Id] = append(porCurso[l.IdModulo.Id], l)
+		}
+	}
+
+>>>>>>> c1322499afa0b9b00e9b7ed59ed7ee3a2b6acea9
 	// 3. Unir cada curso con su avance
 	lista := []map[string]interface{}{}
 	completados := 0
@@ -270,7 +382,11 @@ func ProgresoEducativo(idUsuario int) (map[string]interface{}, error) {
 	for _, curso := range cursos {
 
 		avance := avancePorCurso[curso.Id]
+<<<<<<< HEAD
 		porcentaje := avance.PorcentajeCompletado
+=======
+		_, porcentaje := avanceActivo(porCurso[curso.Id], completadas)
+>>>>>>> c1322499afa0b9b00e9b7ed59ed7ee3a2b6acea9
 
 		estado := "sin iniciar"
 		if porcentaje >= 100 {
@@ -306,19 +422,40 @@ func ProgresoEducativo(idUsuario int) (map[string]interface{}, error) {
 	}, nil
 }
 
+<<<<<<< HEAD
+=======
+func buscarLeccionActiva(id int) (models.Leccion, error) {
+	leccion, err := buscarLeccion(id)
+	if err != nil {
+		return leccion, err
+	}
+	if !leccion.Activo {
+		return leccion, helpers.NuevoError(404, "La lección está retirada")
+	}
+	_, err = buscarCursoActivo(leccion.IdModulo.Id)
+	return leccion, err
+}
+
+>>>>>>> c1322499afa0b9b00e9b7ed59ed7ee3a2b6acea9
 // Clase: una leccion con su contenido y cual es la siguiente.
 func Clase(id int) (map[string]interface{}, error) {
 
 	// 1. La leccion
+<<<<<<< HEAD
 	var leccion models.Leccion
 
 	if err := helpers.ConsultarUno(fmt.Sprintf("%s/leccion/%d", helpers.UrlCrudEducacion, id), &leccion, "La leccion no existe"); err != nil {
+=======
+	leccion, err := buscarLeccionActiva(id)
+	if err != nil {
+>>>>>>> c1322499afa0b9b00e9b7ed59ed7ee3a2b6acea9
 		return nil, err
 	}
 
 	// 2. Su contenido (si tiene)
 	contenido := models.Contenido{}
 	if leccion.IdContenido != nil {
+<<<<<<< HEAD
 		helpers.ConsultarUno(fmt.Sprintf("%s/contenido/%d", helpers.UrlCrudEducacion, leccion.IdContenido.Id), &contenido, "")
 	}
 
@@ -329,6 +466,24 @@ func Clase(id int) (map[string]interface{}, error) {
 	idSiguiente := 0
 	if len(siguientes) > 0 {
 		idSiguiente = siguientes[0].Id
+=======
+		if err := helpers.ConsultarUno(fmt.Sprintf("%s/contenido/%d", helpers.UrlCrudEducacion, leccion.IdContenido.Id), &contenido, "Contenido no disponible"); err != nil {
+			return nil, err
+		}
+	}
+
+	// 3. La siguiente leccion del mismo curso
+	temario, err := leccionesActivas(leccion.IdModulo.Id)
+	if err != nil {
+		return nil, err
+	}
+	idSiguiente := 0
+	for i, l := range temario {
+		if l.Id == id && i+1 < len(temario) {
+			idSiguiente = temario[i+1].Id
+			break
+		}
+>>>>>>> c1322499afa0b9b00e9b7ed59ed7ee3a2b6acea9
 	}
 
 	urlVideo := leccion.UrlVideo
@@ -358,18 +513,51 @@ func CompletarLeccion(idLeccion int, idUsuario int) (map[string]interface{}, err
 	}
 
 	// 1. La leccion (para saber de que curso es)
+<<<<<<< HEAD
 	var leccion models.Leccion
 
 	if err := helpers.ConsultarUno(fmt.Sprintf("%s/leccion/%d", helpers.UrlCrudEducacion, idLeccion), &leccion, "La leccion no existe"); err != nil {
 		return nil, err
 	}
 
+=======
+	leccion, err := buscarLeccionActiva(idLeccion)
+	if err != nil {
+		return nil, err
+	}
+
+	// Un quiz con preguntas solo se completa aprobando el cuestionario
+	if leccion.Tipo == "quiz" {
+		preguntas, err := preguntasDeLeccion(idLeccion, true)
+		if err != nil {
+			return nil, err
+		}
+		if len(preguntas) > 0 {
+			return nil, helpers.NuevoError(http.StatusBadRequest, "Esta evaluación se completa respondiendo el cuestionario")
+		}
+	}
+
+	return marcarLeccionEducacion(leccion, idUsuario)
+}
+
+// marcarLeccionEducacion guarda la leccion como completada y recalcula el % del curso.
+// La usan CompletarLeccion y ResponderQuiz (cuando se aprueba).
+func marcarLeccionEducacion(leccion models.Leccion, idUsuario int) (map[string]interface{}, error) {
+
+	idLeccion := leccion.Id
+>>>>>>> c1322499afa0b9b00e9b7ed59ed7ee3a2b6acea9
 	idCurso := leccion.IdModulo.Id
 	ahora := time.Now().UTC()
 
 	// 2. Guardar la leccion como completada (se crea o se edita)
 	var avances []models.ProgresoLeccion
+<<<<<<< HEAD
 	helpers.ConsultarLista(fmt.Sprintf("%s/progreso_leccion?query=id_usuario:%d,id_leccion:%d&limit=1", helpers.UrlCrudEducacion, idUsuario, idLeccion), &avances)
+=======
+	if err := helpers.ConsultarListaEducacion(fmt.Sprintf("%s/progreso_leccion?query=id_usuario:%d,id_leccion:%d&limit=1", helpers.UrlCrudEducacion, idUsuario, idLeccion), &avances); err != nil {
+		return nil, err
+	}
+>>>>>>> c1322499afa0b9b00e9b7ed59ed7ee3a2b6acea9
 
 	avance := models.ProgresoLeccion{IdUsuario: idUsuario, IdLeccion: &models.Ref{Id: idLeccion}, Activo: true}
 	if len(avances) > 0 {
@@ -384,9 +572,14 @@ func CompletarLeccion(idLeccion int, idUsuario int) (map[string]interface{}, err
 	}
 
 	// 3. Contar las lecciones del curso y las completadas
+<<<<<<< HEAD
 	var lecciones []models.Leccion
 
 	if err := helpers.ConsultarLista(fmt.Sprintf("%s/leccion?query=id_modulo:%d,activo:true&limit=1000", helpers.UrlCrudEducacion, idCurso), &lecciones); err != nil {
+=======
+	lecciones, err := leccionesActivas(idCurso)
+	if err != nil {
+>>>>>>> c1322499afa0b9b00e9b7ed59ed7ee3a2b6acea9
 		return nil, err
 	}
 
@@ -396,6 +589,7 @@ func CompletarLeccion(idLeccion int, idUsuario int) (map[string]interface{}, err
 		return nil, err
 	}
 
+<<<<<<< HEAD
 	cuantas := 0
 	for _, l := range lecciones {
 		if completadas[l.Id] {
@@ -410,13 +604,27 @@ func CompletarLeccion(idLeccion int, idUsuario int) (map[string]interface{}, err
 
 	// 4. Guardar el % del curso
 	progreso, _ := progresoDelCurso(idUsuario, idCurso)
+=======
+	cuantas, porcentaje := avanceActivo(lecciones, completadas)
+	// 4. Guardar el % del curso
+	progreso, err := progresoDelCurso(idUsuario, idCurso)
+	if err != nil {
+		return nil, err
+	}
+>>>>>>> c1322499afa0b9b00e9b7ed59ed7ee3a2b6acea9
 	progreso.PorcentajeCompletado = porcentaje
 
 	if porcentaje == 100 {
 		progreso.FechaCompletado = ahora
 	}
 
+<<<<<<< HEAD
 	guardar("progreso_educativo", progreso.Id, progreso)
+=======
+	if err := guardar("progreso_educativo", progreso.Id, progreso); err != nil {
+		return nil, err
+	}
+>>>>>>> c1322499afa0b9b00e9b7ed59ed7ee3a2b6acea9
 
 	return map[string]interface{}{
 		"id_leccion":            idLeccion,
@@ -435,9 +643,17 @@ func ReiniciarCurso(idCurso int, idUsuario int) (map[string]interface{}, error) 
 	}
 
 	// 1. Lecciones del curso
+<<<<<<< HEAD
 	var lecciones []models.Leccion
 
 	if err := helpers.ConsultarLista(fmt.Sprintf("%s/leccion?query=id_modulo:%d&limit=1000", helpers.UrlCrudEducacion, idCurso), &lecciones); err != nil {
+=======
+	if _, err := buscarCursoActivo(idCurso); err != nil {
+		return nil, err
+	}
+	lecciones, err := leccionesActivas(idCurso)
+	if err != nil {
+>>>>>>> c1322499afa0b9b00e9b7ed59ed7ee3a2b6acea9
 		return nil, err
 	}
 
@@ -457,15 +673,34 @@ func ReiniciarCurso(idCurso int, idUsuario int) (map[string]interface{}, error) 
 		if esDelCurso[avance.IdLeccion.Id] {
 			avance.Completado = false
 			avance.FechaCompletado = time.Time{}
+<<<<<<< HEAD
 			guardar("progreso_leccion", avance.Id, avance)
+=======
+			if err := guardar("progreso_leccion", avance.Id, avance); err != nil {
+				return nil, err
+			}
+>>>>>>> c1322499afa0b9b00e9b7ed59ed7ee3a2b6acea9
 		}
 	}
 
 	// 3. Dejar el % del curso en 0
+<<<<<<< HEAD
 	if progreso, existe := progresoDelCurso(idUsuario, idCurso); existe {
 		progreso.PorcentajeCompletado = 0
 		progreso.FechaCompletado = time.Time{}
 		guardar("progreso_educativo", progreso.Id, progreso)
+=======
+	progreso, err := progresoDelCurso(idUsuario, idCurso)
+	if err != nil {
+		return nil, err
+	}
+	if progreso.Id != 0 {
+		progreso.PorcentajeCompletado = 0
+		progreso.FechaCompletado = time.Time{}
+		if err := guardar("progreso_educativo", progreso.Id, progreso); err != nil {
+			return nil, err
+		}
+>>>>>>> c1322499afa0b9b00e9b7ed59ed7ee3a2b6acea9
 	}
 
 	return map[string]interface{}{"id_curso": idCurso, "porcentaje": 0, "mensaje": "Curso reiniciado"}, nil
@@ -492,6 +727,7 @@ func EmitirCertificado(datos models.DatosUsuarioCurso) (map[string]interface{}, 
 		return nil, err
 	}
 
+<<<<<<< HEAD
 	if !curso.OtorgaCertificado {
 		return nil, helpers.NuevoError(http.StatusBadRequest, "Este curso no entrega certificado")
 	}
@@ -507,6 +743,12 @@ func EmitirCertificado(datos models.DatosUsuarioCurso) (map[string]interface{}, 
 	var certificados []models.Certificado
 
 	if err := helpers.ConsultarLista(fmt.Sprintf("%s/certificado?query=id_usuario:%d,id_modulo:%d&limit=1", helpers.UrlCrudEducacion, datos.IdUsuario, datos.IdModulo), &certificados); err != nil {
+=======
+	// Consultar primero el diploma histórico, incluso si el curso está retirado.
+	var certificados []models.Certificado
+
+	if err := helpers.ConsultarListaEducacion(fmt.Sprintf("%s/certificado?query=id_usuario:%d,id_modulo:%d&limit=1", helpers.UrlCrudEducacion, datos.IdUsuario, datos.IdModulo), &certificados); err != nil {
+>>>>>>> c1322499afa0b9b00e9b7ed59ed7ee3a2b6acea9
 		return nil, err
 	}
 
@@ -518,6 +760,27 @@ func EmitirCertificado(datos models.DatosUsuarioCurso) (map[string]interface{}, 
 
 	} else {
 
+<<<<<<< HEAD
+=======
+		if !curso.Activo {
+			return nil, helpers.NuevoError(404, "El curso está retirado")
+		}
+		if !curso.OtorgaCertificado {
+			return nil, helpers.NuevoError(400, "Este curso no entrega certificado")
+		}
+		lecciones, err := leccionesActivas(curso.Id)
+		if err != nil {
+			return nil, err
+		}
+		completadas, _, err := leccionesCompletadas(datos.IdUsuario)
+		if err != nil {
+			return nil, err
+		}
+		_, porcentaje := avanceActivo(lecciones, completadas)
+		if porcentaje != 100 {
+			return nil, helpers.NuevoError(400, "Debes completar el 100% del curso para recibir el certificado")
+		}
+>>>>>>> c1322499afa0b9b00e9b7ed59ed7ee3a2b6acea9
 		// Codigo: FUP-curso-usuario-fecha, ej: FUP-3-5-20261013
 		certificado = models.Certificado{
 			IdUsuario:          datos.IdUsuario,

@@ -14,6 +14,21 @@ type SoporteController struct {
 	beego.Controller
 }
 
+<<<<<<< HEAD
+=======
+// GET /v1/preguntas-frecuentes (publica)
+func (c *SoporteController) GetPreguntasFrecuentes() {
+
+	resultado, err := services.PreguntasFrecuentes()
+	if err != nil {
+		helpers.ResponderError(&c.Controller, err)
+		return
+	}
+
+	helpers.Responder(&c.Controller, http.StatusOK, resultado)
+}
+
+>>>>>>> c1322499afa0b9b00e9b7ed59ed7ee3a2b6acea9
 func (c *SoporteController) PostPqr() {
 
 	var datos models.DatosPqr
@@ -59,6 +74,11 @@ func (c *SoporteController) GetPqr() {
 	helpers.Responder(&c.Controller, http.StatusOK, resultado)
 }
 
+<<<<<<< HEAD
+=======
+// PostRespuestaPqr: el dueño de la PQR escribe un mensaje en su caso.
+// No puede cambiar el estado ni el progreso (lo revisa services.ResponderPqr).
+>>>>>>> c1322499afa0b9b00e9b7ed59ed7ee3a2b6acea9
 func (c *SoporteController) PostRespuestaPqr() {
 
 	id, err := helpers.LeerId(&c.Controller)
@@ -116,3 +136,36 @@ func (c *SoporteController) GetPqrAdmin() {
 
 	helpers.Responder(&c.Controller, http.StatusOK, resultado)
 }
+<<<<<<< HEAD
+=======
+
+// DELETE /v1/admin/pqr/:id  (no borra: la deja inactiva)
+func (c *SoporteController) DeletePqrAdmin() {
+
+	id, err := helpers.LeerId(&c.Controller)
+	if err != nil {
+		helpers.ResponderError(&c.Controller, err)
+		return
+	}
+
+	resultado, err := services.EliminarPqr(id)
+	if err != nil {
+		helpers.ResponderError(&c.Controller, err)
+		return
+	}
+
+	helpers.Responder(&c.Controller, http.StatusOK, resultado)
+}
+
+// GET /v1/admin/actividad  (registro_actividad + auditoria_login, lo mas reciente primero)
+func (c *SoporteController) GetActividadAdmin() {
+
+	resultado, err := services.ActividadAdmin()
+	if err != nil {
+		helpers.ResponderError(&c.Controller, err)
+		return
+	}
+
+	helpers.Responder(&c.Controller, http.StatusOK, resultado)
+}
+>>>>>>> c1322499afa0b9b00e9b7ed59ed7ee3a2b6acea9

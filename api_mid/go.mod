@@ -6,7 +6,10 @@ require (
 	github.com/beego/beego/v2 v2.3.10
 	github.com/joho/godotenv v1.5.1
 	golang.org/x/crypto v0.57.0
+<<<<<<< HEAD
 	golang.org/x/oauth2 v0.37.0
+=======
+>>>>>>> c1322499afa0b9b00e9b7ed59ed7ee3a2b6acea9
 )
 
 require (

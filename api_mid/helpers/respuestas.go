@@ -1,3 +1,8 @@
+<<<<<<< HEAD
+=======
+// GUÍA: HELPER: leer la petición (LeerId, LeerBody) y responder (Responder, ResponderError).
+
+>>>>>>> c1322499afa0b9b00e9b7ed59ed7ee3a2b6acea9
 package helpers
 
 import (

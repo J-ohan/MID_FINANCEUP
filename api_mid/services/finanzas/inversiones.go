@@ -1,9 +1,20 @@
+<<<<<<< HEAD
+=======
+// GUÍA: SERVICE: valida y guarda inversiones y su historial en crud_finanzas.
+
+>>>>>>> c1322499afa0b9b00e9b7ed59ed7ee3a2b6acea9
 package finanzas
 
 import (
 	"fmt"
 	"math"
 	"sort"
+<<<<<<< HEAD
+=======
+	"strings"
+	"time"
+	"unicode/utf8"
+>>>>>>> c1322499afa0b9b00e9b7ed59ed7ee3a2b6acea9
 
 	"api_mid_financeup/helpers"
 	"api_mid_financeup/models"
@@ -11,10 +22,17 @@ import (
 
 // ============================================================
 // INVERSIONES (tablas inversion, nivel_riesgo e historial_inversion)
+<<<<<<< HEAD
 // GET /v1/inversiones/usuario/:id
 //
 // Crear, editar o borrar una inversion no esta aqui: la pagina lo
 // hace directo en crud_finanzas (/v1/inversion), como dice la guia.
+=======
+// GET    /v1/inversiones/usuario/:id
+// POST   /v1/inversiones
+// PUT    /v1/inversiones/:id
+// DELETE /v1/inversiones/:id
+>>>>>>> c1322499afa0b9b00e9b7ed59ed7ee3a2b6acea9
 // ============================================================
 
 // riesgosPorId trae los niveles de riesgo (Bajo, Medio, Alto) y los
@@ -182,3 +200,125 @@ func InversionesUsuario(idUsuario int) (map[string]interface{}, error) {
 
 	return resultado, nil
 }
+<<<<<<< HEAD
+=======
+
+// validarInversion revisa los datos del formulario "Nueva inversion" /
+// "Editar inversion" (los limites son los de la tabla) y devuelve el Id
+// y el nombre del nivel de riesgo que eligio ("bajo" -> 1, "Bajo").
+func validarInversion(datos models.DatosInversion) (int, string, error) {
+
+	nombre := strings.TrimSpace(datos.Nombre)
+
+	if nombre == "" || utf8.RuneCountInString(nombre) > 120 {
+		return 0, "", errNombreInversion
+	}
+
+	if datos.Monto <= 0 {
+		return 0, "", errMontoInversion
+	}
+
+	if utf8.RuneCountInString(datos.Duracion) > 30 {
+		return 0, "", errDuracionLarga
+	}
+
+	// El riesgo llega por nombre y la tabla guarda su Id
+	riesgoPorId, err := riesgosPorId()
+
+	if err != nil {
+		return 0, "", err
+	}
+
+	for id, nombreRiesgo := range riesgoPorId {
+		if strings.EqualFold(nombreRiesgo, strings.TrimSpace(datos.Riesgo)) {
+			return id, nombreRiesgo, nil
+		}
+	}
+
+	return 0, "", errRiesgo
+}
+
+// CrearInversion guarda una inversion nueva a nombre de idUsuario (el del token).
+func CrearInversion(idUsuario int, datos models.DatosInversion) (map[string]interface{}, error) {
+
+	// 1. El usuario debe existir y los datos deben estar bien
+	if err := usuarioExiste(idUsuario); err != nil {
+		return nil, err
+	}
+
+	idRiesgo, riesgo, err := validarInversion(datos)
+
+	if err != nil {
+		return nil, err
+	}
+
+	// 2. Guardar; empieza hoy. El CRUD responde la inversion con su Id
+	inversion := models.Inversion{
+		IdUsuario:     idUsuario,
+		IdNivelRiesgo: &models.Ref{Id: idRiesgo},
+		Nombre:        strings.TrimSpace(datos.Nombre),
+		Monto:         datos.Monto,
+		Rendimiento:   datos.Rendimiento,
+		Duracion:      strings.TrimSpace(datos.Duracion),
+		FechaInicio:   time.Now(),
+		Activo:        true,
+	}
+
+	var creada models.Inversion
+
+	if err := helpers.Crear(helpers.UrlCrudFinanzas+"/inversion", inversion, &creada); err != nil {
+		return nil, err
+	}
+
+	return armarInversion(creada, map[int]string{idRiesgo: riesgo}), nil
+}
+
+// EditarInversion cambia los datos de una inversion.
+// idUsuario es el dueno que debe tener (0 si lo pide un admin).
+func EditarInversion(idInversion int, idUsuario int, datos models.DatosInversion) (map[string]interface{}, error) {
+
+	// 1. Traer la inversion completa (404 si no existe o es de otro)
+	registro, direccion, err := registroDelUsuario("inversion", idInversion, idUsuario, mensajeInversionNoExiste)
+
+	if err != nil {
+		return nil, err
+	}
+
+	// 2. Revisar los datos nuevos
+	idRiesgo, riesgo, err := validarInversion(datos)
+
+	if err != nil {
+		return nil, err
+	}
+
+	// 3. Cambiar solo los campos del formulario y guardar todo
+	registro["Nombre"] = strings.TrimSpace(datos.Nombre)
+	registro["Monto"] = datos.Monto
+	registro["Rendimiento"] = datos.Rendimiento
+	registro["Duracion"] = strings.TrimSpace(datos.Duracion)
+	registro["IdNivelRiesgo"] = models.Ref{Id: idRiesgo}
+
+	if err := helpers.Actualizar(direccion, registro); err != nil {
+		return nil, err
+	}
+
+	return map[string]interface{}{
+		"id":          idInversion,
+		"nombre":      registro["Nombre"],
+		"monto":       datos.Monto,
+		"rendimiento": datos.Rendimiento,
+		"riesgo":      riesgo,
+		"duracion":    registro["Duracion"],
+	}, nil
+}
+
+// BorrarInversion deja la inversion como borrada (Activo = false).
+func BorrarInversion(idInversion int, idUsuario int) (map[string]interface{}, error) {
+
+	if err := borrarRegistro("inversion", idInversion, idUsuario, mensajeInversionNoExiste); err != nil {
+		return nil, err
+	}
+
+	return map[string]interface{}{"mensaje": "Inversion eliminada", "id": idInversion}, nil
+}
+>>>>>>> c1322499afa0b9b00e9b7ed59ed7ee3a2b6acea9

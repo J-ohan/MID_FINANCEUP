@@ -37,6 +37,57 @@ func (c *AuthController) GetPerfil() {
 	helpers.Responder(&c.Controller, http.StatusOK, perfil)
 }
 
+<<<<<<< HEAD
+=======
+// PUT /v1/perfil/:id
+func (c *AuthController) PutPerfil() {
+
+	id, err := helpers.LeerId(&c.Controller)
+	if err != nil {
+		helpers.ResponderError(&c.Controller, err)
+		return
+	}
+
+	var datos models.DatosPerfil
+	if err := helpers.LeerBody(&c.Controller, &datos); err != nil {
+		helpers.ResponderError(&c.Controller, err)
+		return
+	}
+
+	perfil, err := services.ActualizarPerfil(id, datos)
+	if err != nil {
+		helpers.ResponderError(&c.Controller, err)
+		return
+	}
+
+	helpers.Responder(&c.Controller, http.StatusOK, perfil)
+}
+
+// PUT /v1/perfil/:id/politica  (aceptar la politica de datos vigente)
+func (c *AuthController) PutAceptarPolitica() {
+
+	id, err := helpers.LeerId(&c.Controller)
+	if err != nil {
+		helpers.ResponderError(&c.Controller, err)
+		return
+	}
+
+	var datos models.DatosPolitica
+	if err := helpers.LeerBody(&c.Controller, &datos); err != nil {
+		helpers.ResponderError(&c.Controller, err)
+		return
+	}
+
+	perfil, err := services.AceptarPolitica(id, datos)
+	if err != nil {
+		helpers.ResponderError(&c.Controller, err)
+		return
+	}
+
+	helpers.Responder(&c.Controller, http.StatusOK, perfil)
+}
+
+>>>>>>> c1322499afa0b9b00e9b7ed59ed7ee3a2b6acea9
 // POST /v1/registro
 func (c *AuthController) PostRegistro() {
 
@@ -52,9 +103,79 @@ func (c *AuthController) PostRegistro() {
 		return
 	}
 
+<<<<<<< HEAD
 	helpers.Responder(&c.Controller, http.StatusCreated, resultado)
 }
 
+=======
+	// Con codigos por correo: el id del registro pendiente se cambia por un token
+	// temporal firmado, para que la pagina no pueda inventar otro id
+	if idPendiente, ok := resultado["id_registro_pendiente"].(int); ok {
+		token, err := helpers.CrearTokenRegistro(idPendiente)
+		if err != nil {
+			helpers.ResponderError(&c.Controller, err)
+			return
+		}
+		resultado["token_verificacion"] = token
+		delete(resultado, "id_registro_pendiente")
+	}
+
+	helpers.Responder(&c.Controller, http.StatusCreated, resultado)
+}
+
+// POST /v1/registro/verificar  (codigo del registro; body: {"token_verificacion", "codigo"})
+// Con el codigo correcto se crea la cuenta y se entrega la sesion.
+func (c *AuthController) PostVerificarRegistro() {
+
+	var datos models.DatosCodigoRegistro
+	if err := helpers.LeerBody(&c.Controller, &datos); err != nil {
+		helpers.ResponderError(&c.Controller, err)
+		return
+	}
+
+	// El registro pendiente sale del token, no de lo que mande la pagina
+	idPendiente, err := helpers.LeerTokenRegistro(datos.TokenVerificacion)
+	if err != nil {
+		helpers.ResponderError(&c.Controller, err)
+		return
+	}
+	datos.IdRegistroPendiente = idPendiente
+
+	resultado, err := services.VerificarRegistro(datos)
+	if err != nil {
+		helpers.ResponderError(&c.Controller, err)
+		return
+	}
+
+	helpers.Responder(&c.Controller, http.StatusCreated, resultado)
+}
+
+// POST /v1/registro/reenviar  (boton "Reenviar codigo" del registro; body: {"token_verificacion"})
+func (c *AuthController) PostReenviarRegistro() {
+
+	var datos models.DatosCodigoRegistro
+	if err := helpers.LeerBody(&c.Controller, &datos); err != nil {
+		helpers.ResponderError(&c.Controller, err)
+		return
+	}
+
+	idPendiente, err := helpers.LeerTokenRegistro(datos.TokenVerificacion)
+	if err != nil {
+		helpers.ResponderError(&c.Controller, err)
+		return
+	}
+	datos.IdRegistroPendiente = idPendiente
+
+	resultado, err := services.ReenviarCodigoRegistro(datos)
+	if err != nil {
+		helpers.ResponderError(&c.Controller, err)
+		return
+	}
+
+	helpers.Responder(&c.Controller, http.StatusOK, resultado)
+}
+
+>>>>>>> c1322499afa0b9b00e9b7ed59ed7ee3a2b6acea9
 // POST /v1/login  (paso 1: correo y clave)
 func (c *AuthController) PostLogin() {
 
@@ -75,6 +196,7 @@ func (c *AuthController) PostLogin() {
 	}
 
 	// Token temporal para el paso 2 (verificar o reenviar el codigo)
+<<<<<<< HEAD
 	if idUsuario, ok := resultado["id_usuario"].(int); ok && resultado["requiere_codigo"] == true {
 		token, err := helpers.CrearTokenVerificacion(idUsuario)
 		if err != nil {
@@ -82,11 +204,37 @@ func (c *AuthController) PostLogin() {
 			return
 		}
 		resultado["token_verificacion"] = token
+=======
+	if err := agregarTokenVerificacion(resultado); err != nil {
+		helpers.ResponderError(&c.Controller, err)
+		return
+>>>>>>> c1322499afa0b9b00e9b7ed59ed7ee3a2b6acea9
 	}
 
 	helpers.Responder(&c.Controller, http.StatusOK, resultado)
 }
 
+<<<<<<< HEAD
+=======
+// agregarTokenVerificacion: si la respuesta pide codigo, agrega el token temporal
+// con el que la pagina verifica o reenvia ese codigo.
+func agregarTokenVerificacion(resultado map[string]interface{}) error {
+
+	idUsuario, ok := resultado["id_usuario"].(int)
+	if !ok || resultado["requiere_codigo"] != true {
+		return nil
+	}
+
+	token, err := helpers.CrearTokenVerificacion(idUsuario)
+	if err != nil {
+		return err
+	}
+
+	resultado["token_verificacion"] = token
+	return nil
+}
+
+>>>>>>> c1322499afa0b9b00e9b7ed59ed7ee3a2b6acea9
 // POST /v1/login/verificar  (paso 2: codigo de 6 numeros)
 func (c *AuthController) PostVerificarCodigo() {
 
@@ -154,6 +302,23 @@ func (c *AuthController) PostLogout() {
 	helpers.Responder(&c.Controller, http.StatusOK, resultado)
 }
 
+<<<<<<< HEAD
+=======
+// POST /v1/logout/todas  (con token: cierra la sesion en todos los navegadores)
+func (c *AuthController) PostLogoutTodas() {
+
+	token, ok := helpers.TokenDeLaSesion(&c.Controller)
+	if !ok {
+		helpers.ResponderError(&c.Controller, helpers.NuevoError(http.StatusUnauthorized, "No hay una sesion activa"))
+		return
+	}
+
+	resultado := services.CerrarTodasLasSesiones(token, c.Ctx.Input.IP(), c.Ctx.Input.UserAgent())
+
+	helpers.Responder(&c.Controller, http.StatusOK, resultado)
+}
+
+>>>>>>> c1322499afa0b9b00e9b7ed59ed7ee3a2b6acea9
 // POST /v1/login/social  (body: {"proveedor": "google", "id_token": "..."})
 func (c *AuthController) PostLoginSocial() {
 

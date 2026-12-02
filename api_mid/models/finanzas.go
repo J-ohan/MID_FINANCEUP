@@ -1,3 +1,8 @@
+<<<<<<< HEAD
+=======
+// GUÍA: MODELOS: forma de los datos de finanzas (qué campos llegan y se devuelven).
+
+>>>>>>> c1322499afa0b9b00e9b7ed59ed7ee3a2b6acea9
 package models
 
 import "time"
@@ -94,6 +99,11 @@ type HistorialInversion struct {
 // ------------------------------------------------------------
 
 // FilaExcel: una fila de la plantilla de Excel que leyo la pagina.
+<<<<<<< HEAD
+=======
+// Tambien es el body de POST /v1/movimientos y PUT /v1/movimientos/:id,
+// porque un movimiento del formulario trae los mismos datos.
+>>>>>>> c1322499afa0b9b00e9b7ed59ed7ee3a2b6acea9
 type FilaExcel struct {
 	Fecha         string  `json:"fecha"` // AAAA-MM-DD
 	Concepto      string  `json:"concepto"`
@@ -125,6 +135,31 @@ type DatosAbono struct {
 	Valor float64 `json:"valor"`
 }
 
+<<<<<<< HEAD
+=======
+// DatosMeta: lo que llega a POST /v1/metas y PUT /v1/metas/:id.
+// Usa los mismos nombres que devuelve GET /v1/metas/usuario/:id.
+type DatosMeta struct {
+	Nombre      string  `json:"nombre"`
+	Descripcion string  `json:"descripcion"`
+	Icono       string  `json:"icono"`
+	Color       string  `json:"color"`
+	Objetivo    float64 `json:"objetivo"`    // cuanto quiere ahorrar
+	Actual      float64 `json:"actual"`      // cuanto lleva ahorrado
+	FechaLimite string  `json:"fechaLimite"` // AAAA-MM-DD; es opcional
+}
+
+// DatosInversion: lo que llega a POST /v1/inversiones y PUT /v1/inversiones/:id.
+// Usa los mismos nombres que devuelve GET /v1/inversiones/usuario/:id.
+type DatosInversion struct {
+	Nombre      string  `json:"nombre"`
+	Monto       float64 `json:"monto"`
+	Rendimiento float64 `json:"rendimiento"` // puede ser negativo (perdida)
+	Riesgo      string  `json:"riesgo"`      // "Bajo", "Medio" o "Alto"
+	Duracion    string  `json:"duracion"`    // texto: "1 año", "6 meses"...
+}
+
+>>>>>>> c1322499afa0b9b00e9b7ed59ed7ee3a2b6acea9
 // FiltrosMovimientos: los filtros opcionales del libro mayor.
 // Llegan en la URL, por ejemplo: ?tipo=gasto&categoria=3&desde=2026-10-01
 type FiltrosMovimientos struct {

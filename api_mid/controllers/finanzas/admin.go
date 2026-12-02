@@ -1,3 +1,8 @@
+<<<<<<< HEAD
+=======
+// GUÍA: CONTROLLER del admin: finanzas y libro mayor de todos los usuarios.
+
+>>>>>>> c1322499afa0b9b00e9b7ed59ed7ee3a2b6acea9
 package finanzas
 
 import (

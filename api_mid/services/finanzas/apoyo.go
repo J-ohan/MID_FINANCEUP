@@ -1,13 +1,29 @@
+<<<<<<< HEAD
 // Package finanzas tiene toda la logica del modulo de finanzas del MID:
 // resumen, libro mayor, Excel, metas, inversiones y la vista del admin.
 //
 // Aqui NO se crea, edita ni borra un registro suelto: eso la pagina lo
 // hace directo en crud_finanzas (puerto 8082), como dice la guia.
 // El MID solo hace lo que necesita logica: juntar tablas, validar o calcular.
+=======
+// GUÍA: SERVICE: funciones de ayuda que usan los demás (categorías, revisar dueño, borrar).
+
+// Package finanzas tiene toda la logica del modulo de finanzas del MID:
+// resumen, libro mayor, Excel, metas, inversiones y la vista del admin.
+//
+// Crear, editar y borrar movimientos, metas e inversiones tambien pasa
+// por aqui (la guia decia que la pagina iba directo a crud_finanzas).
+// Asi el MID valida los datos y el dueno sale del token: nadie puede
+// guardar a nombre de otro ni tocar registros ajenos.
+>>>>>>> c1322499afa0b9b00e9b7ed59ed7ee3a2b6acea9
 package finanzas
 
 import (
 	"fmt"
+<<<<<<< HEAD
+=======
+	"net/http"
+>>>>>>> c1322499afa0b9b00e9b7ed59ed7ee3a2b6acea9
 	"strings"
 
 	"api_mid_financeup/helpers"
@@ -95,6 +111,55 @@ func usuarioExiste(idUsuario int) error {
 	return helpers.ConsultarUno(fmt.Sprintf("%s/usuario/%d", helpers.UrlCrudAuth, idUsuario), &usuario, mensajeUsuarioNoExiste)
 }
 
+<<<<<<< HEAD
+=======
+// registroDelUsuario trae del CRUD un registro (movimiento, meta o
+// inversion) completo, en un map, para cambiarle campos y mandarlo
+// entero con PUT (el PUT del CRUD reemplaza TODO el registro).
+//   - id en 0 o negativo                  -> error 400
+//   - no existe, esta borrado o es de otro -> error 404 (no se dice cual)
+//
+// idUsuario es el dueno que debe tener (0 si lo pide un admin).
+// Devuelve el registro y su direccion en el CRUD.
+func registroDelUsuario(tabla string, id int, idUsuario int, mensajeNoExiste string) (map[string]interface{}, string, error) {
+
+	if id <= 0 {
+		return nil, "", errIdRegistro
+	}
+
+	var registro map[string]interface{}
+	direccion := fmt.Sprintf("%s/%s/%d", helpers.UrlCrudFinanzas, tabla, id)
+
+	if err := helpers.ConsultarUno(direccion, &registro, mensajeNoExiste); err != nil {
+		return nil, "", err
+	}
+
+	dueno, _ := registro["IdUsuario"].(float64)
+	activo, _ := registro["Activo"].(bool)
+
+	if (idUsuario > 0 && int(dueno) != idUsuario) || !activo {
+		return nil, "", helpers.NuevoError(http.StatusNotFound, mensajeNoExiste)
+	}
+
+	return registro, direccion, nil
+}
+
+// borrarRegistro no borra de verdad: deja el registro con Activo = false,
+// igual que el resto del proyecto. Asi no se pierde la historia.
+func borrarRegistro(tabla string, id int, idUsuario int, mensajeNoExiste string) error {
+
+	registro, direccion, err := registroDelUsuario(tabla, id, idUsuario, mensajeNoExiste)
+
+	if err != nil {
+		return err
+	}
+
+	registro["Activo"] = false
+
+	return helpers.Actualizar(direccion, registro)
+}
+
+>>>>>>> c1322499afa0b9b00e9b7ed59ed7ee3a2b6acea9
 // tipoMovimiento convierte el campo EsIngreso (true/false) en la palabra
 // que usa la pagina: "ingreso" o "gasto".
 func tipoMovimiento(movimiento models.Movimiento) string {

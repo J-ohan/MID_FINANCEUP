@@ -1,3 +1,8 @@
+<<<<<<< HEAD
+=======
+// GUÍA: HELPER: NuevoError(codigo, mensaje) = error con código HTTP (400, 404, 502...).
+
+>>>>>>> c1322499afa0b9b00e9b7ed59ed7ee3a2b6acea9
 package helpers
 
 // ErrorApi es un error que ademas trae el codigo HTTP que se

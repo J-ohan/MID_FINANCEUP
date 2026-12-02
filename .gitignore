@@ -9,4 +9,9 @@ api_mid/swagger/
 # Archivos de Gmail (son secretos, nunca se suben)
 api_mid/credentials/
 api_mid/token/
+<<<<<<< HEAD
 .env.example
+=======
+.env.example
+CLAUDE.md
+>>>>>>> c1322499afa0b9b00e9b7ed59ed7ee3a2b6acea9

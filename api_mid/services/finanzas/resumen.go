@@ -1,3 +1,8 @@
+<<<<<<< HEAD
+=======
+// GUÍA: SERVICE: arma el resumen del Panel (saldo, ingresos, gastos).
+
+>>>>>>> c1322499afa0b9b00e9b7ed59ed7ee3a2b6acea9
 package finanzas
 
 import (
