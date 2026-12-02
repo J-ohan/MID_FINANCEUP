@@ -27,6 +27,8 @@ func datosOferta(producto models.ProductoCrediticio, banco models.Banco, textos 
 		"tipo":           banco.TipoAliado,
 		"logo_texto":     banco.LogoTexto,
 		"logo_fondo":     banco.LogoFondo,
+		"url_logo":       banco.UrlLogo,
+		"url_imagen":     producto.UrlImagen,
 		"categoria":      producto.NombreProducto,
 		"descripcion":    producto.Descripcion,
 		"promesa":        producto.Promesa,
@@ -49,6 +51,26 @@ func datosOferta(producto models.ProductoCrediticio, banco models.Banco, textos 
 		"perfiles":       textos["perfil"],
 		"requisitos":     textos["requisito"],
 	}
+}
+
+// bancosActivosAlianzas guarda por id solo los bancos que no estan retirados.
+func bancosActivosAlianzas(bancos []models.Banco) map[int]models.Banco {
+	porId := map[int]models.Banco{}
+	for _, banco := range bancos {
+		if banco.Activo {
+			porId[banco.Id] = banco
+		}
+	}
+	return porId
+}
+
+// aliadoActivo dice si el banco existe y no esta retirado.
+func aliadoActivo(idBanco int) bool {
+	var banco models.Banco
+	if err := helpers.ConsultarUno(fmt.Sprintf("%s/banco/%d", helpers.UrlCrudNegocio, idBanco), &banco, "El aliado no existe"); err != nil {
+		return false
+	}
+	return banco.Id != 0 && banco.Activo
 }
 
 // Ofertas: productos + su aliado + etiquetas, perfiles, requisitos,
@@ -78,11 +100,8 @@ func Ofertas() ([]map[string]interface{}, error) {
 		return nil, err
 	}
 
-	// 2. Guardar bancos por id; detalles y tarifas por producto
-	bancoPorId := map[int]models.Banco{}
-	for _, banco := range bancos {
-		bancoPorId[banco.Id] = banco
-	}
+	// 2. Guardar bancos activos por id; detalles y tarifas por producto
+	bancoPorId := bancosActivosAlianzas(bancos)
 
 	// textos[idProducto][tipo] = lista de textos
 	textos := map[int]map[string][]string{}
@@ -106,7 +125,13 @@ func Ofertas() ([]map[string]interface{}, error) {
 	ofertas := []map[string]interface{}{}
 
 	for _, producto := range productos {
-		oferta := datosOferta(producto, bancoPorId[producto.IdBanco.Id], textos[producto.Id])
+		// Si el aliado esta retirado, sus productos no se muestran
+		banco, activo := bancoPorId[producto.IdBanco.Id]
+		if !activo {
+			continue
+		}
+
+		oferta := datosOferta(producto, banco, textos[producto.Id])
 		oferta["caracteristicas"] = textos[producto.Id]["caracteristica"]
 		oferta["tarifas"] = tarifasPorProducto[producto.Id]
 		ofertas = append(ofertas, oferta)
@@ -130,8 +155,15 @@ func FichaOferta(id int) (map[string]interface{}, error) {
 		return nil, helpers.NuevoError(http.StatusNotFound, "La oferta no existe")
 	}
 
-	banco := models.Banco{}
-	helpers.ConsultarUno(fmt.Sprintf("%s/banco/%d", helpers.UrlCrudNegocio, producto.IdBanco.Id), &banco, "")
+	// Si el aliado esta retirado, la oferta tampoco se muestra
+	var bancos []models.Banco
+	helpers.ConsultarLista(helpers.UrlCrudNegocio+"/banco?query=activo:true&limit=1000", &bancos)
+	bancoPorId := bancosActivosAlianzas(bancos)
+
+	banco, activo := bancoPorId[producto.IdBanco.Id]
+	if !activo {
+		return nil, helpers.NuevoError(http.StatusNotFound, "La oferta no existe")
+	}
 
 	// 2. Detalles separados por tipo
 	var detalles []models.ProductoDetalle
@@ -173,7 +205,7 @@ func FichaOferta(id int) (map[string]interface{}, error) {
 
 	relacionadas := []map[string]interface{}{}
 	for _, otro := range familia {
-		if otro.Id != producto.Id {
+		if _, activo := bancoPorId[otro.IdBanco.Id]; otro.Id != producto.Id && activo {
 			relacionadas = append(relacionadas, map[string]interface{}{"id": otro.Id, "categoria": otro.NombreProducto, "tasa_desde": otro.TasaMinima})
 		}
 	}
@@ -217,7 +249,7 @@ func RadicarSolicitud(datos models.DatosSolicitudCredito) (map[string]interface{
 		return nil, err
 	}
 
-	if !producto.Activo {
+	if !producto.Activo || !aliadoActivo(producto.IdBanco.Id) {
 		return nil, helpers.NuevoError(http.StatusNotFound, "El producto de credito no existe")
 	}
 
@@ -265,29 +297,36 @@ func RadicarSolicitud(datos models.DatosSolicitudCredito) (map[string]interface{
 	// 6. Dejar registro de la actividad (crud_soporte)
 	RegistrarActividad(datos.IdUsuario, "CREAR_SOLICITUD", fmt.Sprintf("Solicitud %s de %s por %.0f", solicitud.Radicado, producto.NombreProducto, datos.Monto), "negocio.lead")
 
-	// 7. Cuota fija: cuota = monto * i / (1 - (1 + i)^-meses), con i = tasa anual / 12 / 100
-	// Los productos sin plazo (cuentas de ahorro) no tienen cuota
-	cuota := 0.0
-
-	if datos.PlazoMeses > 0 {
-		cuota = datos.Monto / float64(datos.PlazoMeses)
-
-		i := producto.TasaMinima / 12 / 100
-		if i > 0 {
-			cuota = datos.Monto * i / (1 - math.Pow(1+i, float64(-datos.PlazoMeses)))
-		}
-	}
-
 	return map[string]interface{}{
-		"id_solicitud":   solicitud.Id,
-		"radicado":       solicitud.Radicado,
-		"producto":       producto.NombreProducto,
-		"monto":          datos.Monto,
-		"plazo_meses":    datos.PlazoMeses,
-		"cuota_estimada": math.Round(cuota*100) / 100,
-		"estado":         "En estudio",
-		"asesor":         nombreAsesor,
+		"fecha_generacion": solicitud.FechaGeneracion,
+		"id_solicitud":     solicitud.Id,
+		"radicado":         solicitud.Radicado,
+		"producto":         producto.NombreProducto,
+		"monto":            datos.Monto,
+		"plazo_meses":      datos.PlazoMeses,
+		"cuota_estimada":   cuotaEstimada(datos.Monto, datos.PlazoMeses, producto.TasaMinima),
+		"estado":           "En estudio",
+		"asesor":           nombreAsesor,
 	}, nil
+}
+
+func cuotaEstimada(monto float64, meses int, tasaEA *float64) *float64 {
+	cuota := 0.0
+	if meses == 0 || monto == 0 {
+		return &cuota
+	}
+	if tasaEA == nil {
+		return nil
+	}
+	// Cuota fija: cuota = monto * i / (1 - (1 + i)^-meses)
+	// i es la tasa mensual equivalente a la efectiva anual: (1 + EA)^(1/12) - 1
+	cuota = monto / float64(meses)
+	if *tasaEA > 0 {
+		i := math.Pow(1+*tasaEA/100, 1.0/12) - 1
+		cuota = monto * i / (1 - math.Pow(1+i, float64(-meses)))
+	}
+	cuota = math.Round(cuota)
+	return &cuota
 }
 
 // CambiarEstadoSolicitud: el panel aprueba o rechaza una solicitud de credito

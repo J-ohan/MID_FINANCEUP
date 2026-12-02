@@ -139,3 +139,16 @@ func Borrar(url string) error {
 
 	return nil
 }
+
+// El CRUD educativo devuelve null si la consulta no tiene filas y un texto si falla.
+func ConsultarListaEducacion(url string, destino interface{}) error {
+	respuesta, err := http.Get(url)
+	if err != nil {
+		return NuevoError(http.StatusBadGateway, "El CRUD de educación no responde")
+	}
+	defer respuesta.Body.Close()
+	if respuesta.StatusCode != 200 || json.NewDecoder(respuesta.Body).Decode(destino) != nil {
+		return NuevoError(http.StatusBadGateway, "No se pudo consultar el CRUD de educación")
+	}
+	return nil
+}
