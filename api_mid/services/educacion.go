@@ -103,6 +103,7 @@ func datosCurso(curso models.ModuloEducativo, cantidad int) map[string]interface
 		"resumen_lecciones": resumen,
 		"contenido":         curso.Contenido,
 		"certificado":       curso.OtorgaCertificado,
+		"nota_minima":       notaMinimaDeCurso(curso),
 		"descripcion":       curso.Descripcion,
 	}
 }

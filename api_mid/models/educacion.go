@@ -36,6 +36,7 @@ type ModuloEducativo struct {
 	Duracion          string    `json:"Duracion"`
 	ResumenLecciones  string    `json:"ResumenLecciones"`
 	OtorgaCertificado bool      `json:"OtorgaCertificado"`
+	NotaMinima        int       `json:"NotaMinima"`
 	Estudiantes       int       `json:"Estudiantes"`
 	Calificacion      float64   `json:"Calificacion"`
 	UrlThumbnail      string    `json:"UrlThumbnail"`
@@ -57,6 +58,7 @@ type DatosCursoAdmin struct {
 	Nivel             string  `json:"nivel"`
 	Formato           string  `json:"formato"`
 	Duracion          string  `json:"duracion"`
+	NotaMinima        *int    `json:"nota_minima"`
 }
 
 type ModuloDetalle struct {

@@ -143,7 +143,18 @@ func buscarCursoActivo(id int) (models.ModuloEducativo, error) {
 var portadaLocal = regexp.MustCompile(`^/?assets/([\w-]+/)*[\w.-]+\.(?i:webp|png|jpe?g|svg|gif|avif)$`)
 
 // validarCurso limpia los textos, revisa los valores fijos y que la escuela exista.
+// validarNotaMinima acepta un entero de 1 a 100; nil deja la nota actual.
+func validarNotaMinima(nota *int) error {
+	if nota != nil && (*nota < 1 || *nota > 100) {
+		return helpers.NuevoError(400, "La nota mínima debe estar entre 1 y 100")
+	}
+	return nil
+}
+
 func validarCurso(datos *models.DatosCursoAdmin) error {
+	if err := validarNotaMinima(datos.NotaMinima); err != nil {
+		return err
+	}
 
 	datos.Contenido = strings.TrimSpace(datos.Contenido)
 	if datos.Contenido == "" {
@@ -227,6 +238,11 @@ func pasarDatosCurso(curso *models.ModuloEducativo, datos models.DatosCursoAdmin
 	curso.Nivel = datos.Nivel
 	curso.Formato = datos.Formato
 	curso.Duracion = datos.Duracion
+	if datos.NotaMinima != nil {
+		curso.NotaMinima = *datos.NotaMinima
+	} else if curso.NotaMinima == 0 {
+		curso.NotaMinima = PorcentajeAprobacion
+	}
 }
 
 func InstructoresActivos() ([]models.Instructor, error) {
@@ -292,8 +308,8 @@ func GuardarLeccionAdmin(idCurso, id int, datos models.LeccionAdmin) (map[string
 	if leccion.Titulo == "" || utf8.RuneCountInString(leccion.Titulo) > 200 {
 		return nil, helpers.NuevoError(400, "Escribe un título de hasta 200 caracteres")
 	}
-	if datos.Tipo != "video" && datos.Tipo != "lectura" && datos.Tipo != "quiz" {
-		return nil, helpers.NuevoError(400, "El tipo debe ser video, lectura o quiz")
+	if datos.Tipo != "video" && datos.Tipo != "lectura" && datos.Tipo != "video_lectura" && datos.Tipo != "quiz" {
+		return nil, helpers.NuevoError(400, "El tipo debe ser video, lectura, video_lectura o quiz")
 	}
 	if datos.Minutos < 0 || datos.Orden < 1 {
 		return nil, helpers.NuevoError(400, "Los minutos deben ser cero o más y el orden empieza en uno")
@@ -302,8 +318,11 @@ func GuardarLeccionAdmin(idCurso, id int, datos models.LeccionAdmin) (map[string
 	leccion.Tipo = datos.Tipo
 	leccion.Descripcion = datos.Resumen
 	leccion.UrlVideo = strings.TrimSpace(datos.UrlVideo)
-	if leccion.Tipo == "video" && leccion.UrlVideo == "" {
+	if (leccion.Tipo == "video" || leccion.Tipo == "video_lectura") && leccion.UrlVideo == "" {
 		return nil, helpers.NuevoError(400, "Indica la URL del video de la lección")
+	}
+	if leccion.Tipo == "video_lectura" && strings.TrimSpace(datos.Cuerpo) == "" {
+		return nil, helpers.NuevoError(400, "Escribe el artículo de la lección")
 	}
 	leccion.NumeroLeccion = datos.Orden
 	leccion.DuracionMinutos = datos.Minutos

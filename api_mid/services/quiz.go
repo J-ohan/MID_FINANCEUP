@@ -19,6 +19,27 @@ import (
 // PorcentajeAprobacion es el minimo de aciertos (en %) para aprobar.
 const PorcentajeAprobacion = 70
 
+// notaMinimaDe devuelve la nota minima del curso de la clase; sin dato usa PorcentajeAprobacion.
+func notaMinimaDe(idLeccion int) int {
+	leccion, err := buscarLeccionActiva(idLeccion)
+	if err != nil || leccion.IdModulo == nil {
+		return PorcentajeAprobacion
+	}
+	curso, err := buscarCurso(leccion.IdModulo.Id)
+	if err != nil {
+		return PorcentajeAprobacion
+	}
+	return notaMinimaDeCurso(curso)
+}
+
+// notaMinimaDeCurso es la nota del curso, o 70 si no la tiene.
+func notaMinimaDeCurso(curso models.ModuloEducativo) int {
+	if curso.NotaMinima < 1 || curso.NotaMinima > 100 {
+		return PorcentajeAprobacion
+	}
+	return curso.NotaMinima
+}
+
 func preguntasDeLeccion(idLeccion int, soloActivas bool) ([]models.QuizPregunta, error) {
 	filtro := fmt.Sprintf("id_leccion:%d", idLeccion)
 	if soloActivas {
@@ -62,7 +83,7 @@ func Quiz(idLeccion int) (map[string]interface{}, error) {
 	}
 	return map[string]interface{}{
 		"id_leccion":            idLeccion,
-		"porcentaje_aprobacion": PorcentajeAprobacion,
+		"porcentaje_aprobacion": notaMinimaDe(idLeccion),
 		"preguntas":             lista,
 	}, nil
 }
@@ -120,14 +141,15 @@ func ResponderQuiz(idLeccion int, datos models.RespuestasQuiz) (map[string]inter
 	}
 
 	porcentaje := aciertos * 100 / len(preguntas)
+	notaMinima := notaMinimaDe(idLeccion)
 	resultado := map[string]interface{}{
 		"aciertos":   aciertos,
 		"total":      len(preguntas),
 		"porcentaje": porcentaje,
-		"aprobado":   porcentaje >= PorcentajeAprobacion,
+		"aprobado":   porcentaje >= notaMinima,
 		"detalle":    detalle,
 	}
-	if porcentaje >= PorcentajeAprobacion {
+	if porcentaje >= notaMinima {
 		avance, err := marcarLeccionEducacion(leccion, datos.IdUsuario)
 		if err != nil {
 			return nil, err
