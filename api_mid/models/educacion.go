@@ -178,8 +178,10 @@ type QuizPregunta struct {
 	Id        int    `json:"Id"`
 	IdLeccion *Ref   `json:"IdLeccion"`
 	Enunciado string `json:"Enunciado"`
-	Orden     int    `json:"Orden"`
-	Activo    bool   `json:"Activo"`
+	// Explicacion se muestra al calificar; el cliente no la recibe antes de enviar.
+	Explicacion string `json:"Explicacion"`
+	Orden       int    `json:"Orden"`
+	Activo      bool   `json:"Activo"`
 }
 
 type QuizOpcion struct {
@@ -201,11 +203,12 @@ type OpcionAdmin struct {
 }
 
 type PreguntaAdmin struct {
-	Id        int           `json:"id"`
-	Enunciado string        `json:"enunciado"`
-	Orden     int           `json:"orden"`
-	Activo    bool          `json:"activo"`
-	Opciones  []OpcionAdmin `json:"opciones"`
+	Id          int           `json:"id"`
+	Enunciado   string        `json:"enunciado"`
+	Explicacion string        `json:"explicacion"`
+	Orden       int           `json:"orden"`
+	Activo      bool          `json:"activo"`
+	Opciones    []OpcionAdmin `json:"opciones"`
 }
 
 // RespuestasQuiz es lo que manda la clase al responder el cuestionario.

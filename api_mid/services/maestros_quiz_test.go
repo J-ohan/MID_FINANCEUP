@@ -124,6 +124,25 @@ func TestResponderQuiz(t *testing.T) {
 		if len(crud.escrituras) != 0 {
 			t.Fatalf("No debe marcar la clase: %v", crud.escrituras)
 		}
+		detalle, _ := resultado["detalle"].([]map[string]interface{})
+		if len(detalle) != 3 {
+			t.Fatalf("Detalle de %d preguntas, esperado 3", len(detalle))
+		}
+		fallos := 0
+		for _, fila := range detalle {
+			if _, hay := fila["explicacion"]; !hay {
+				t.Fatalf("Fila sin explicacion: %v", fila)
+			}
+			if fila["acerto"] == false {
+				fallos++
+				if fila["id_opcion_correcta"] == 0 || fila["id_opcion_correcta"] == fila["id_opcion_elegida"] {
+					t.Fatalf("Fila sin la correcta: %v", fila)
+				}
+			}
+		}
+		if fallos != 1 {
+			t.Fatalf("Fallos %d, esperado 1", fallos)
+		}
 	})
 
 	t.Run("opcion de otra pregunta no cuenta", func(t *testing.T) {
@@ -192,6 +211,21 @@ func TestValidarPregunta(t *testing.T) {
 				t.Fatalf("valida=%v, error=%v", caso.valida, err)
 			}
 		})
+	}
+}
+
+func TestValidarExplicacion(t *testing.T) {
+	opciones := []models.OpcionAdmin{
+		{Texto: "a", EsCorrecta: true, Activo: true},
+		{Texto: "b", Activo: true},
+	}
+	datos := models.PreguntaAdmin{Enunciado: "¿Pregunta?", Orden: 1, Opciones: opciones, Explicacion: "  porque sí  "}
+	if err := validarPregunta(&datos); err != nil || datos.Explicacion != "porque sí" {
+		t.Fatalf("Explicación corta: %q, %v", datos.Explicacion, err)
+	}
+	datos.Explicacion = strings.Repeat("x", 601)
+	if err := validarPregunta(&datos); err == nil {
+		t.Fatal("Explicación de 601 caracteres debe fallar")
 	}
 }
 
