@@ -82,6 +82,47 @@ func RetirarOferta(id int) (map[string]interface{}, error) {
 	return map[string]interface{}{"mensaje": "Oferta retirada", "id": id}, nil
 }
 
+// ReactivarOferta vuelve a poner una oferta retirada en la vitrina.
+func ReactivarOferta(id int) (map[string]interface{}, error) {
+
+	var producto models.ProductoCrediticio
+	if err := helpers.ConsultarUno(fmt.Sprintf("%s/producto_crediticio/%d", helpers.UrlCrudNegocio, id), &producto, "La oferta no existe"); err != nil {
+		return nil, err
+	}
+
+	if producto.Id == 0 {
+		return nil, helpers.NuevoError(http.StatusNotFound, "La oferta no existe")
+	}
+
+	if producto.Activo {
+		return nil, helpers.NuevoError(http.StatusConflict, "La oferta ya esta activa")
+	}
+
+	producto.Activo = true
+
+	if err := helpers.Actualizar(fmt.Sprintf("%s/producto_crediticio/%d", helpers.UrlCrudNegocio, id), producto); err != nil {
+		return nil, err
+	}
+
+	return map[string]interface{}{"mensaje": "Oferta reactivada", "id": id}, nil
+}
+
+// OfertasRetiradas lista las ofertas con activo = false para poder reactivarlas.
+func OfertasRetiradas() ([]map[string]interface{}, error) {
+
+	var productos []models.ProductoCrediticio
+	if err := helpers.ConsultarLista(helpers.UrlCrudNegocio+"/producto_crediticio?query=activo:false&sortby=NombreProducto&order=asc&limit=1000", &productos); err != nil {
+		return nil, err
+	}
+
+	lista := []map[string]interface{}{}
+	for _, producto := range productos {
+		lista = append(lista, map[string]interface{}{"id": producto.Id, "nombre": producto.NombreProducto, "familia": producto.Familia})
+	}
+
+	return lista, nil
+}
+
 // buscarProducto trae un producto activo o responde 404.
 func buscarProducto(id int) (models.ProductoCrediticio, error) {
 

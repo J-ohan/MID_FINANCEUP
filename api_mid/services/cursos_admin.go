@@ -88,6 +88,43 @@ func RetirarCurso(id int) (map[string]interface{}, error) {
 	return map[string]interface{}{"mensaje": "Curso retirado", "id": id}, nil
 }
 
+// ReactivarCurso vuelve a poner un curso retirado en el catalogo.
+func ReactivarCurso(id int) (map[string]interface{}, error) {
+
+	curso, err := buscarCurso(id)
+	if err != nil {
+		return nil, err
+	}
+
+	if curso.Activo {
+		return nil, helpers.NuevoError(http.StatusConflict, "El curso ya esta activo")
+	}
+
+	curso.Activo = true
+
+	if err := helpers.Actualizar(fmt.Sprintf("%s/modulo_educativo/%d", helpers.UrlCrudEducacion, id), curso); err != nil {
+		return nil, err
+	}
+
+	return map[string]interface{}{"mensaje": "Curso reactivado", "id": id}, nil
+}
+
+// CursosRetirados lista los cursos con activo = false para poder reactivarlos.
+func CursosRetirados() ([]map[string]interface{}, error) {
+
+	var cursos []models.ModuloEducativo
+	if err := helpers.ConsultarListaEducacion(helpers.UrlCrudEducacion+"/modulo_educativo?query=activo:false&sortby=Titulo&order=asc&limit=-1", &cursos); err != nil {
+		return nil, err
+	}
+
+	lista := []map[string]interface{}{}
+	for _, curso := range cursos {
+		lista = append(lista, map[string]interface{}{"id": curso.Id, "titulo": curso.Titulo, "categoria": curso.Categoria, "formato": curso.Formato})
+	}
+
+	return lista, nil
+}
+
 // buscarCursoActivo trae el curso o responde 404 si no existe o ya se retiro.
 func buscarCursoActivo(id int) (models.ModuloEducativo, error) {
 
