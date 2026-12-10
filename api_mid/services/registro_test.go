@@ -206,11 +206,7 @@ func formularioDeRegistro(email string) models.DatosRegistro {
 		Email:           email,
 		Contrasena:      "ClaveNueva123",
 		AceptaTerminos:  true,
-<<<<<<< HEAD
-		VersionPolitica: VersionPoliticaVigente,
-=======
 		VersionPolitica: versionPoliticaVigente(),
->>>>>>> f9ac36d0e99fa81e060ccdf1bef5c72dd704ce02
 		FechaNacimiento: "1998-04-12",
 	}
 }
