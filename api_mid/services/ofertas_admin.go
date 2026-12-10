@@ -137,9 +137,15 @@ func validarOferta(datos *models.DatosOfertaAdmin) (models.Banco, error) {
 		return banco, helpers.NuevoError(http.StatusBadRequest, "Los montos deben ser no negativos y el mínimo no puede superar el máximo")
 	}
 
-	// Los productos de ahorro pueden no tener plazo (0 y 0)
+	// Los productos de ahorro pueden no tener plazo (0 y 0); los créditos van de 1 a 145 meses
 	if datos.PlazoMinimo < 0 || datos.PlazoMinimo > datos.PlazoMaximo {
 		return banco, helpers.NuevoError(http.StatusBadRequest, "El plazo maximo no puede ser menor que el minimo")
+	}
+	if datos.PlazoMaximo > 145 {
+		return banco, helpers.NuevoError(http.StatusBadRequest, "El plazo maximo no puede superar 145 meses")
+	}
+	if datos.PlazoMaximo > 0 && datos.PlazoMinimo < 1 {
+		return banco, helpers.NuevoError(http.StatusBadRequest, "Si la oferta tiene plazo, el minimo debe ser de al menos 1 mes")
 	}
 
 	if datos.CtaPrimaria == "" {
