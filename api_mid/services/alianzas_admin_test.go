@@ -37,10 +37,8 @@ func usarCrudAlianzasFalso(t *testing.T, respuestas map[string]string) *crudAlia
 }
 
 func TestValidarFicha(t *testing.T) {
-	seis, menos, ciento := 6.0, -1, 101
+	ciento := 101
 	casos := map[string]models.DatosOfertaAdmin{
-		"calificacion mayor a 5":       {Calificacion: &seis},
-		"usuarios negativos":           {Usuarios: &menos},
 		"compatibilidad mayor a 100":   {Compatibilidad: &ciento},
 		"promesa de mas de 200 letras": {Promesa: new(string)},
 	}
@@ -51,16 +49,16 @@ func TestValidarFicha(t *testing.T) {
 		}
 	}
 
-	cuatro, mil, noventa := 4.5, 1000, 90
+	noventa := 90
 	promesa := "  Tu credito en 24 horas  "
-	datos := models.DatosOfertaAdmin{Promesa: &promesa, Calificacion: &cuatro, Usuarios: &mil, Compatibilidad: &noventa}
+	datos := models.DatosOfertaAdmin{Promesa: &promesa, Compatibilidad: &noventa}
 	if err := validarFicha(&datos); err != nil || *datos.Promesa != "Tu credito en 24 horas" {
 		t.Fatalf("Datos validos rechazados: %v", err)
 	}
 
 	producto := models.ProductoCrediticio{Promesa: "Antes", UrlImagen: "/assets/img/alianzas/ahorro.webp"}
 	pasarDatos(&producto, datos)
-	if producto.Promesa != "Tu credito en 24 horas" || producto.Usuarios != 1000 || producto.UrlImagen == "" {
+	if producto.Promesa != "Tu credito en 24 horas" || producto.UrlImagen == "" {
 		t.Errorf("pasarDatos no copio la ficha o borro la foto: %+v", producto)
 	}
 }

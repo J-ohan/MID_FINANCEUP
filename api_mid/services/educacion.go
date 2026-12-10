@@ -99,8 +99,6 @@ func datosCurso(curso models.ModuloEducativo) map[string]interface{} {
 		"resumen_lecciones": curso.ResumenLecciones,
 		"certificado":       curso.OtorgaCertificado,
 		"descripcion":       curso.Descripcion,
-		"estudiantes":       curso.Estudiantes,
-		"calificacion":      curso.Calificacion,
 	}
 }
 

@@ -127,12 +127,6 @@ func validarCurso(datos *models.DatosCursoAdmin) error {
 		return helpers.NuevoError(http.StatusBadRequest, "La categoria debe ser fundamentos, credito, ahorro, deuda o fraude")
 	}
 
-	if datos.Calificacion != nil && (*datos.Calificacion < 0 || *datos.Calificacion > 5) {
-		return helpers.NuevoError(400, "La calificación debe estar entre 0 y 5")
-	}
-	if datos.Estudiantes != nil && *datos.Estudiantes < 0 {
-		return helpers.NuevoError(400, "La cantidad de estudiantes debe ser positiva o cero")
-	}
 	if datos.IdInstructor != nil && *datos.IdInstructor != 0 {
 		var instructor models.Instructor
 		if err := helpers.ConsultarUno(fmt.Sprintf("%s/instructor/%d", helpers.UrlCrudEducacion, *datos.IdInstructor), &instructor, "Instructor no encontrado"); err != nil {
@@ -168,12 +162,6 @@ func pasarDatosCurso(curso *models.ModuloEducativo, datos models.DatosCursoAdmin
 	}
 	if datos.OtorgaCertificado != nil {
 		curso.OtorgaCertificado = *datos.OtorgaCertificado
-	}
-	if datos.Estudiantes != nil {
-		curso.Estudiantes = *datos.Estudiantes
-	}
-	if datos.Calificacion != nil {
-		curso.Calificacion = *datos.Calificacion
 	}
 	curso.Titulo = datos.Titulo
 	curso.Descripcion = datos.Descripcion

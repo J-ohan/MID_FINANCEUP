@@ -46,18 +46,16 @@ type ModuloEducativo struct {
 
 // DatosCursoAdmin es lo que manda el admin al crear o editar un curso.
 type DatosCursoAdmin struct {
-	IdInstructor      *int     `json:"id_instructor"`
-	UrlThumbnail      *string  `json:"url_thumbnail"`
-	OtorgaCertificado *bool    `json:"otorga_certificado"`
-	Estudiantes       *int     `json:"estudiantes"`
-	Calificacion      *float64 `json:"calificacion"`
-	IdEscuela         int      `json:"id_escuela"`
-	Titulo            string   `json:"titulo"`
-	Descripcion       string   `json:"descripcion"`
-	Categoria         string   `json:"categoria"`
-	Nivel             string   `json:"nivel"`
-	Formato           string   `json:"formato"`
-	Duracion          string   `json:"duracion"`
+	IdInstructor      *int    `json:"id_instructor"`
+	UrlThumbnail      *string `json:"url_thumbnail"`
+	OtorgaCertificado *bool   `json:"otorga_certificado"`
+	IdEscuela         int     `json:"id_escuela"`
+	Titulo            string  `json:"titulo"`
+	Descripcion       string  `json:"descripcion"`
+	Categoria         string  `json:"categoria"`
+	Nivel             string  `json:"nivel"`
+	Formato           string  `json:"formato"`
+	Duracion          string  `json:"duracion"`
 }
 
 type ModuloDetalle struct {

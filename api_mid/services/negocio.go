@@ -41,8 +41,6 @@ func datosOferta(producto models.ProductoCrediticio, banco models.Banco, textos 
 		"plazo_minimo":   producto.PlazoMinimo,
 		"plazo_maximo":   producto.PlazoMaximo,
 		"aprobacion":     producto.TiempoAprobacion,
-		"calificacion":   producto.Calificacion,
-		"usuarios":       producto.Usuarios,
 		"compatibilidad": producto.Compatibilidad,
 		"destacada":      producto.Destacada,
 		"cta_primaria":   producto.CtaPrimaria,

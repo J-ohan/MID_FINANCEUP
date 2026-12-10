@@ -165,11 +165,9 @@ type DatosOfertaAdmin struct {
 	Destacada     bool     `json:"destacada"`
 
 	// Ficha comercial y foto (si no llegan se dejan como estaban)
-	Promesa        *string  `json:"promesa"`
-	Calificacion   *float64 `json:"calificacion"`
-	Usuarios       *int     `json:"usuarios"`
-	Compatibilidad *int     `json:"compatibilidad"`
-	UrlImagen      *string  `json:"url_imagen"`
+	Promesa        *string `json:"promesa"`
+	Compatibilidad *int    `json:"compatibilidad"`
+	UrlImagen      *string `json:"url_imagen"`
 }
 
 // Lo que manda el admin al crear o editar un aliado (banco)

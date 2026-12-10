@@ -30,9 +30,8 @@ func CrearOferta(datos models.DatosOfertaAdmin) (map[string]interface{}, error) 
 	}
 
 	producto := models.ProductoCrediticio{
-		Slug:     slugDisponible(banco.NombreBanco+" "+datos.Categoria, helpers.UrlCrudNegocio+"/producto_crediticio"),
-		Usuarios: 0,
-		Activo:   true,
+		Slug:   slugDisponible(banco.NombreBanco+" "+datos.Categoria, helpers.UrlCrudNegocio+"/producto_crediticio"),
+		Activo: true,
 	}
 	pasarDatos(&producto, datos)
 
@@ -181,14 +180,6 @@ func validarFicha(datos *models.DatosOfertaAdmin) error {
 		*datos.UrlImagen = strings.TrimSpace(*datos.UrlImagen)
 	}
 
-	if datos.Calificacion != nil && (*datos.Calificacion < 0 || *datos.Calificacion > 5) {
-		return helpers.NuevoError(http.StatusBadRequest, "La calificacion debe estar entre 0 y 5")
-	}
-
-	if datos.Usuarios != nil && *datos.Usuarios < 0 {
-		return helpers.NuevoError(http.StatusBadRequest, "Los usuarios no pueden ser negativos")
-	}
-
 	if datos.Compatibilidad != nil && (*datos.Compatibilidad < 0 || *datos.Compatibilidad > 100) {
 		return helpers.NuevoError(http.StatusBadRequest, "La compatibilidad debe estar entre 0 y 100")
 	}
@@ -216,12 +207,6 @@ func pasarDatos(producto *models.ProductoCrediticio, datos models.DatosOfertaAdm
 
 	if datos.Promesa != nil {
 		producto.Promesa = *datos.Promesa
-	}
-	if datos.Calificacion != nil {
-		producto.Calificacion = *datos.Calificacion
-	}
-	if datos.Usuarios != nil {
-		producto.Usuarios = *datos.Usuarios
 	}
 	if datos.Compatibilidad != nil {
 		producto.Compatibilidad = *datos.Compatibilidad
