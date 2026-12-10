@@ -4,6 +4,7 @@ package finanzas
 
 import (
 	"fmt"
+	"log"
 	"math"
 	"sort"
 	"strings"
@@ -66,10 +67,11 @@ func nombreRiesgo(inversion models.Inversion, riesgoPorId map[int]string) string
 // de un usuario. Lo usan la pantalla (InversionesUsuario) y el Excel
 // (ExportarInversiones), asi las dos muestran exactamente lo mismo.
 type datosInversiones struct {
-	inversiones   []models.Inversion
-	riesgoPorId   map[int]string
-	valorPorFecha map[string]float64 // historial de todas, sumado por fecha
-	avisos        []string
+	inversiones []models.Inversion
+	riesgoPorId map[int]string
+	// historiales: por cada inversion, su valor en cada fecha ("2026-12-09" -> 1050000)
+	historiales []map[string]float64
+	avisos      []string
 }
 
 // cargarInversiones revisa el usuario y trae sus inversiones, los niveles
@@ -77,7 +79,7 @@ type datosInversiones struct {
 // traer, no se detiene: se agrega un aviso y la grafica sale con lo que hay.
 func cargarInversiones(idUsuario int) (datosInversiones, error) {
 
-	datos := datosInversiones{valorPorFecha: map[string]float64{}, avisos: []string{}}
+	datos := datosInversiones{historiales: []map[string]float64{}, avisos: []string{}}
 
 	// 0. El usuario debe existir
 	if err := usuarioExiste(idUsuario); err != nil {
@@ -109,31 +111,113 @@ func cargarInversiones(idUsuario int) (datosInversiones, error) {
 			continue
 		}
 
-		// Si dos inversiones tienen un valor el mismo dia, se suman
+		// Se guarda el historial de ESTA inversion por separado (ver grafica)
+		valores := map[string]float64{}
 		for _, punto := range historial {
-			datos.valorPorFecha[punto.Fecha.Format("2006-01-02")] += punto.Valor
+			valores[punto.Fecha.Format("2006-01-02")] = punto.Valor
 		}
+		datos.historiales = append(datos.historiales, valores)
 	}
 
 	return datos, nil
 }
 
-// grafica devuelve los puntos del historial ordenados de la fecha mas
-// vieja a la mas nueva.
+// grafica devuelve el valor de TODO el portafolio en cada fecha que tenga
+// algun punto, de la fecha mas vieja a la mas nueva.
+//
+// Ejemplo: el CDT vale 1.000.000 el dia 1 y las acciones 500.000 el dia 5.
+// El dia 5 el portafolio vale 1.500.000 (el CDT sigue valiendo lo mismo),
+// no solo 500.000. Por eso cada inversion aporta su ULTIMO valor conocido.
 func (datos datosInversiones) grafica() []map[string]interface{} {
 
+	// 1. Juntar todas las fechas que tienen algun punto, sin repetir
+	unicas := map[string]bool{}
+	for _, valores := range datos.historiales {
+		for fecha := range valores {
+			unicas[fecha] = true
+		}
+	}
+
 	fechas := []string{}
-	for fecha := range datos.valorPorFecha {
+	for fecha := range unicas {
 		fechas = append(fechas, fecha)
 	}
-	sort.Strings(fechas)
+	sort.Strings(fechas) // "2026-11-30" < "2026-12-01": el texto AAAA-MM-DD se ordena como fecha
 
+	// 2. En cada fecha, sumar el ultimo valor conocido de cada inversion
 	puntos := []map[string]interface{}{}
 	for _, fecha := range fechas {
-		puntos = append(puntos, map[string]interface{}{"fecha": fecha, "valor": datos.valorPorFecha[fecha]})
+		total := 0.0
+		for _, valores := range datos.historiales {
+			total += ultimoValorHasta(valores, fecha)
+		}
+		puntos = append(puntos, map[string]interface{}{"fecha": fecha, "valor": total})
 	}
 
 	return puntos
+}
+
+// ultimoValorHasta devuelve el valor mas reciente de una inversion en esa
+// fecha o antes. Si la inversion todavia no tenia puntos, devuelve 0.
+func ultimoValorHasta(valores map[string]float64, fecha string) float64 {
+	ultimaFecha := ""
+	valor := 0.0
+	for f, v := range valores {
+		if f <= fecha && f > ultimaFecha {
+			ultimaFecha = f
+			valor = v
+		}
+	}
+	return valor
+}
+
+// guardarPuntoHistorial anota cuanto vale una inversion HOY en historial_inversion
+// (de ahi sale la grafica "Como ha crecido"). La tabla permite un solo punto por
+// inversion y por dia: si ya hay uno de hoy se cambia su valor; si no, se crea.
+// Si falla, la inversion ya quedo guardada: solo se anota en la consola del MID.
+func guardarPuntoHistorial(idInversion int, valor float64) {
+
+	hoy := time.Now().Format("2006-01-02")
+
+	// 1. Buscar si la inversion ya tiene un punto de hoy
+	var puntos []map[string]interface{}
+	url := fmt.Sprintf("%s/historial_inversion?query=id_inversion:%d&limit=1000", helpers.UrlCrudFinanzas, idInversion)
+
+	if err := helpers.ConsultarLista(url, &puntos); err != nil {
+		log.Println("No se pudo leer el historial de la inversion", idInversion, err)
+		return
+	}
+
+	for _, punto := range puntos {
+		fecha, _ := punto["Fecha"].(string)
+		id, _ := punto["Id"].(float64)
+
+		if strings.HasPrefix(fecha, hoy) && id > 0 {
+			// 2a. Ya hay punto de hoy: se cambia solo el valor (el registro completo
+			//     se manda de vuelta para no borrar sus otros datos)
+			punto["Valor"] = valor
+			punto["Activo"] = true
+
+			if err := helpers.Actualizar(fmt.Sprintf("%s/historial_inversion/%d", helpers.UrlCrudFinanzas, int(id)), punto); err != nil {
+				log.Println("No se pudo actualizar el historial de la inversion", idInversion, err)
+			}
+			return
+		}
+	}
+
+	// 2b. No hay punto de hoy: se crea
+	fecha, _ := time.Parse("2006-01-02", hoy)
+
+	nuevo := models.HistorialInversion{
+		IdInversion: &models.Ref{Id: idInversion},
+		Fecha:       fecha,
+		Valor:       valor,
+		Activo:      true,
+	}
+
+	if err := helpers.Crear(helpers.UrlCrudFinanzas+"/historial_inversion", nuevo, nil); err != nil {
+		log.Println("No se pudo guardar el historial de la inversion", idInversion, err)
+	}
 }
 
 // totales suma lo invertido (balance) y lo ganado (rendimiento).
@@ -255,6 +339,9 @@ func CrearInversion(idUsuario int, datos models.DatosInversion) (map[string]inte
 		return nil, err
 	}
 
+	// 3. Primer punto de la grafica: hoy vale lo que se puso mas lo que rinde
+	guardarPuntoHistorial(creada.Id, datos.Monto+datos.Rendimiento)
+
 	return armarInversion(creada, map[int]string{idRiesgo: riesgo}), nil
 }
 
@@ -286,6 +373,9 @@ func EditarInversion(idInversion int, idUsuario int, datos models.DatosInversion
 	if err := helpers.Actualizar(direccion, registro); err != nil {
 		return nil, err
 	}
+
+	// 4. Nuevo punto de la grafica con lo que vale hoy (si ya habia uno de hoy, se cambia)
+	guardarPuntoHistorial(idInversion, datos.Monto+datos.Rendimiento)
 
 	return map[string]interface{}{
 		"id":          idInversion,

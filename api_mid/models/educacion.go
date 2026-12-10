@@ -36,28 +36,29 @@ type ModuloEducativo struct {
 	Duracion          string    `json:"Duracion"`
 	ResumenLecciones  string    `json:"ResumenLecciones"`
 	OtorgaCertificado bool      `json:"OtorgaCertificado"`
+	NotaMinima        int       `json:"NotaMinima"`
 	Estudiantes       int       `json:"Estudiantes"`
 	Calificacion      float64   `json:"Calificacion"`
 	UrlThumbnail      string    `json:"UrlThumbnail"`
-	Contenido         string    `json:"Contenido"`
+	Contenido         *string   `json:"Contenido"`
 	Activo            bool      `json:"Activo"`
 	FechaModificacion time.Time `json:"FechaModificacion"`
 }
 
 // DatosCursoAdmin es lo que manda el admin al crear o editar un curso.
 type DatosCursoAdmin struct {
-	IdInstructor      *int     `json:"id_instructor"`
-	UrlThumbnail      *string  `json:"url_thumbnail"`
-	OtorgaCertificado *bool    `json:"otorga_certificado"`
-	Estudiantes       *int     `json:"estudiantes"`
-	Calificacion      *float64 `json:"calificacion"`
-	IdEscuela         int      `json:"id_escuela"`
-	Titulo            string   `json:"titulo"`
-	Descripcion       string   `json:"descripcion"`
-	Categoria         string   `json:"categoria"`
-	Nivel             string   `json:"nivel"`
-	Formato           string   `json:"formato"`
-	Duracion          string   `json:"duracion"`
+	Contenido         string  `json:"contenido"`
+	IdInstructor      *int    `json:"id_instructor"`
+	UrlThumbnail      *string `json:"url_thumbnail"`
+	OtorgaCertificado *bool   `json:"otorga_certificado"`
+	IdEscuela         int     `json:"id_escuela"`
+	Titulo            string  `json:"titulo"`
+	Descripcion       string  `json:"descripcion"`
+	Categoria         string  `json:"categoria"`
+	Nivel             string  `json:"nivel"`
+	Formato           string  `json:"formato"`
+	Duracion          string  `json:"duracion"`
+	NotaMinima        *int    `json:"nota_minima"`
 }
 
 type ModuloDetalle struct {
@@ -179,8 +180,10 @@ type QuizPregunta struct {
 	Id        int    `json:"Id"`
 	IdLeccion *Ref   `json:"IdLeccion"`
 	Enunciado string `json:"Enunciado"`
-	Orden     int    `json:"Orden"`
-	Activo    bool   `json:"Activo"`
+	// Explicacion se muestra al calificar; el cliente no la recibe antes de enviar.
+	Explicacion string `json:"Explicacion"`
+	Orden       int    `json:"Orden"`
+	Activo      bool   `json:"Activo"`
 }
 
 type QuizOpcion struct {
@@ -202,11 +205,12 @@ type OpcionAdmin struct {
 }
 
 type PreguntaAdmin struct {
-	Id        int           `json:"id"`
-	Enunciado string        `json:"enunciado"`
-	Orden     int           `json:"orden"`
-	Activo    bool          `json:"activo"`
-	Opciones  []OpcionAdmin `json:"opciones"`
+	Id          int           `json:"id"`
+	Enunciado   string        `json:"enunciado"`
+	Explicacion string        `json:"explicacion"`
+	Orden       int           `json:"orden"`
+	Activo      bool          `json:"activo"`
+	Opciones    []OpcionAdmin `json:"opciones"`
 }
 
 // RespuestasQuiz es lo que manda la clase al responder el cuestionario.

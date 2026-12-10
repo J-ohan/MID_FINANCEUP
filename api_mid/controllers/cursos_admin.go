@@ -68,6 +68,23 @@ func (c *EducacionController) DeleteCursoAdmin() {
 	helpers.Responder(&c.Controller, http.StatusOK, resultado)
 }
 
+// GET /v1/admin/cursos/retirados
+func (c *EducacionController) GetCursosRetirados() {
+	resultado, err := services.CursosRetirados()
+	c.contestar(http.StatusOK, resultado, err)
+}
+
+// PUT /v1/admin/cursos/:id/reactivar
+func (c *EducacionController) PutCursoReactivar() {
+	id, err := helpers.LeerId(&c.Controller)
+	if err != nil {
+		helpers.ResponderError(&c.Controller, err)
+		return
+	}
+	resultado, err := services.ReactivarCurso(id)
+	c.contestar(http.StatusOK, resultado, err)
+}
+
 // GET /v1/admin/instructores  (activos; con ?todos=true tambien los retirados)
 func (c *EducacionController) GetInstructoresAdmin() {
 	if c.GetString("todos") == "true" {

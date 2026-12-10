@@ -67,3 +67,20 @@ func (c *NegocioController) DeleteOfertaAdmin() {
 
 	helpers.Responder(&c.Controller, http.StatusOK, resultado)
 }
+
+// GET /v1/admin/ofertas/retirados
+func (c *NegocioController) GetOfertasRetiradas() {
+	resultado, err := services.OfertasRetiradas()
+	c.responderNegocio(http.StatusOK, resultado, err)
+}
+
+// PUT /v1/admin/ofertas/:id/reactivar
+func (c *NegocioController) PutOfertaReactivar() {
+	id, err := helpers.LeerId(&c.Controller)
+	if err != nil {
+		helpers.ResponderError(&c.Controller, err)
+		return
+	}
+	resultado, err := services.ReactivarOferta(id)
+	c.responderNegocio(http.StatusOK, resultado, err)
+}

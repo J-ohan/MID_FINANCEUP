@@ -85,6 +85,12 @@ func guardarRegistroPendiente(datos models.DatosRegistro) (map[string]interface{
 		Apellido:        datos.Apellido,
 		FechaNacimiento: fechaNacimiento,
 		VersionPolitica: strings.TrimSpace(datos.VersionPolitica),
+<<<<<<< HEAD
+=======
+		Telefono:        datos.Telefono,
+		Ciudad:          datos.Ciudad,
+		Direccion:       datos.Direccion,
+>>>>>>> f9ac36d0e99fa81e060ccdf1bef5c72dd704ce02
 		ContrasenaHash:  hashClave,
 		CodigoHash:      hashCodigo,
 		FechaExpiracion: ahora.Add(minutosCodigoLogin * time.Minute),
@@ -146,6 +152,12 @@ func VerificarRegistro(datos models.DatosCodigoRegistro) (map[string]interface{}
 		Apellido:        pendiente.Apellido,
 		Email:           pendiente.Email,
 		FechaNacimiento: pendiente.FechaNacimiento,
+<<<<<<< HEAD
+=======
+		Telefono:        pendiente.Telefono,
+		Ciudad:          pendiente.Ciudad,
+		Direccion:       pendiente.Direccion,
+>>>>>>> f9ac36d0e99fa81e060ccdf1bef5c72dd704ce02
 		AceptaTerminos:  true,
 		// Prueba de la autorizacion: acepto la politica cuando lleno el formulario
 		FechaAceptacionTerminos: pendiente.FechaCreacion,
