@@ -1,3 +1,5 @@
+// GUÍA: SERVICE: revisa las filas del Excel (validar/confirmar) y arma los datos para exportar.
+
 package finanzas
 
 import (

@@ -130,9 +130,12 @@ func RadicarPqr(datos models.DatosPqr) (map[string]interface{}, error) {
 			Activo:        true,
 		}
 
-		if helpers.Crear(helpers.UrlCrudSoporte+"/adjunto", adjunto, nil) == nil {
-			adjuntosGuardados++
+		if err := helpers.Crear(helpers.UrlCrudSoporte+"/adjunto", adjunto, &adjunto); err != nil {
+			pqr.Activo = false
+			_ = helpers.Actualizar(fmt.Sprintf("%s/pqr/%d", helpers.UrlCrudSoporte, pqr.Id), pqr)
+			return nil, err
 		}
+		adjuntosGuardados++
 	}
 
 	RegistrarActividad(datos.IdUsuario, "CREAR_PQR", "Se radico la PQR "+pqr.Radicado, "soporte.pqr")
@@ -226,7 +229,7 @@ func VerPqr(radicado string, idUsuario int) (map[string]interface{}, error) {
 
 	listaAdjuntos := []map[string]interface{}{}
 	for _, adjunto := range adjuntos {
-		listaAdjuntos = append(listaAdjuntos, map[string]interface{}{"nombre": adjunto.NombreArchivo, "ruta": adjunto.RutaArchivo, "tipo": adjunto.TipoMime, "tamano": adjunto.TamanoBytes})
+		listaAdjuntos = append(listaAdjuntos, map[string]interface{}{"id": adjunto.Id, "nombre": adjunto.NombreArchivo, "ruta": fmt.Sprintf("/v1/pqr/adjunto/%d", adjunto.Id), "tipo": adjunto.TipoMime, "tamano": adjunto.TamanoBytes})
 	}
 
 	return map[string]interface{}{

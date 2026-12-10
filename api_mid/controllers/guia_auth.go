@@ -72,11 +72,23 @@ package controllers
 //       "debe_aceptar_politica": false
 //     }
 //   version_politica debe ser la vigente ("1.0"); si no, responde 400.
-//   CON CODIGOS_POR_CORREO=true la cuenta queda sin confirmar y no hay sesion:
+//   CON CODIGOS_POR_CORREO=true la cuenta TODAVIA NO SE CREA: los datos esperan
+//   en la tabla registro_pendiente y se envia el codigo al correo:
 //     { "mensaje": "Te enviamos un codigo a tu correo para confirmar la cuenta",
-//       "requiere_codigo": true, "id_usuario": 7, "token_verificacion": "eyJ..." }
-//   Se confirma con el PASO 3 (mismo body); ese paso entrega la sesion.
-//   Si no confirma, en el paso 2 se le envia otra vez el codigo de confirmar.
+//       "requiere_codigo": true, "token_verificacion": "eyJ..." }
+//   (con los codigos prendidos solo se guardan nombre, apellido, email,
+//   contrasena, fecha_nacimiento y version_politica; telefono, ciudad y
+//   direccion se llenan despues en el perfil)
+//
+// PASO 1B. Confirmar el correo (crea la cuenta y entrega la sesion, como el paso 3)
+//   POST /v1/registro/verificar   (sin token)
+//   Body: { "token_verificacion": "{{token_verificacion}}", "codigo": "123456" }
+//   Codigo mal: 401 "El codigo no es correcto" (5 intentos). Vencido: 401.
+//   Si el token vencio (30 min) o el registro ya no existe: 401 "Registrate de nuevo".
+//
+// PASO 1C. Reenviar el codigo del registro (maximo uno por minuto)
+//   POST /v1/registro/reenviar   (sin token)
+//   Body: { "token_verificacion": "{{token_verificacion}}" }
 //
 // ----------------------------------------------------------------------------
 // B. INICIO DE SESION (cada vez que se entra)

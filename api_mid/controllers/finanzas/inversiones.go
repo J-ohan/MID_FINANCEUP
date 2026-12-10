@@ -1,3 +1,5 @@
+// GUÍA: CONTROLLER de inversiones: GET/POST/PUT/DELETE /v1/inversiones.
+
 package finanzas
 
 import (

@@ -19,6 +19,27 @@ import (
 // PorcentajeAprobacion es el minimo de aciertos (en %) para aprobar.
 const PorcentajeAprobacion = 70
 
+// notaMinimaDe devuelve la nota minima del curso de la clase; sin dato usa PorcentajeAprobacion.
+func notaMinimaDe(idLeccion int) int {
+	leccion, err := buscarLeccionActiva(idLeccion)
+	if err != nil || leccion.IdModulo == nil {
+		return PorcentajeAprobacion
+	}
+	curso, err := buscarCurso(leccion.IdModulo.Id)
+	if err != nil {
+		return PorcentajeAprobacion
+	}
+	return notaMinimaDeCurso(curso)
+}
+
+// notaMinimaDeCurso es la nota del curso, o 70 si no la tiene.
+func notaMinimaDeCurso(curso models.ModuloEducativo) int {
+	if curso.NotaMinima < 1 || curso.NotaMinima > 100 {
+		return PorcentajeAprobacion
+	}
+	return curso.NotaMinima
+}
+
 func preguntasDeLeccion(idLeccion int, soloActivas bool) ([]models.QuizPregunta, error) {
 	filtro := fmt.Sprintf("id_leccion:%d", idLeccion)
 	if soloActivas {
@@ -62,7 +83,7 @@ func Quiz(idLeccion int) (map[string]interface{}, error) {
 	}
 	return map[string]interface{}{
 		"id_leccion":            idLeccion,
-		"porcentaje_aprobacion": PorcentajeAprobacion,
+		"porcentaje_aprobacion": notaMinimaDe(idLeccion),
 		"preguntas":             lista,
 	}, nil
 }
@@ -90,26 +111,45 @@ func ResponderQuiz(idLeccion int, datos models.RespuestasQuiz) (map[string]inter
 	}
 
 	aciertos := 0
+	detalle := []map[string]interface{}{}
 	for _, pregunta := range preguntas {
 		opciones, err := opcionesDePregunta(pregunta.Id, true)
 		if err != nil {
 			return nil, err
 		}
+		acerto := false
+		correcta := 0
 		for _, opcion := range opciones {
-			if opcion.Id == elegida[pregunta.Id] && opcion.EsCorrecta {
-				aciertos++
+			if opcion.EsCorrecta {
+				correcta = opcion.Id
+				if opcion.Id == elegida[pregunta.Id] {
+					acerto = true
+				}
 			}
 		}
+		if acerto {
+			aciertos++
+		}
+		// Se revela la correcta solo despues de calificar, para pintarla en verde
+		detalle = append(detalle, map[string]interface{}{
+			"id_pregunta":        pregunta.Id,
+			"id_opcion_elegida":  elegida[pregunta.Id],
+			"id_opcion_correcta": correcta,
+			"acerto":             acerto,
+			"explicacion":        pregunta.Explicacion,
+		})
 	}
 
 	porcentaje := aciertos * 100 / len(preguntas)
+	notaMinima := notaMinimaDe(idLeccion)
 	resultado := map[string]interface{}{
 		"aciertos":   aciertos,
 		"total":      len(preguntas),
 		"porcentaje": porcentaje,
-		"aprobado":   porcentaje >= PorcentajeAprobacion,
+		"aprobado":   porcentaje >= notaMinima,
+		"detalle":    detalle,
 	}
-	if porcentaje >= PorcentajeAprobacion {
+	if porcentaje >= notaMinima {
 		avance, err := marcarLeccionEducacion(leccion, datos.IdUsuario)
 		if err != nil {
 			return nil, err
@@ -153,7 +193,7 @@ func PreguntasAdmin(idLeccion int) ([]models.PreguntaAdmin, error) {
 		if err != nil {
 			return nil, err
 		}
-		datos := models.PreguntaAdmin{Id: p.Id, Enunciado: p.Enunciado, Orden: p.Orden, Activo: p.Activo, Opciones: []models.OpcionAdmin{}}
+		datos := models.PreguntaAdmin{Id: p.Id, Enunciado: p.Enunciado, Explicacion: p.Explicacion, Orden: p.Orden, Activo: p.Activo, Opciones: []models.OpcionAdmin{}}
 		for _, o := range opciones {
 			datos.Opciones = append(datos.Opciones, models.OpcionAdmin{Id: o.Id, Texto: o.Texto, EsCorrecta: o.EsCorrecta, Orden: o.Orden, Activo: o.Activo})
 		}
@@ -176,6 +216,10 @@ func validarPregunta(datos *models.PreguntaAdmin) error {
 	datos.Enunciado = strings.TrimSpace(datos.Enunciado)
 	if datos.Enunciado == "" || utf8.RuneCountInString(datos.Enunciado) > 500 {
 		return helpers.NuevoError(http.StatusBadRequest, "Escribe un enunciado de hasta 500 caracteres")
+	}
+	datos.Explicacion = strings.TrimSpace(datos.Explicacion)
+	if utf8.RuneCountInString(datos.Explicacion) > 600 {
+		return helpers.NuevoError(http.StatusBadRequest, "La explicación puede tener hasta 600 caracteres")
 	}
 	if datos.Orden < 1 {
 		return helpers.NuevoError(http.StatusBadRequest, "El orden empieza en 1")
@@ -254,6 +298,7 @@ func GuardarPreguntaAdmin(idLeccion, id int, datos models.PreguntaAdmin) (map[st
 	}
 
 	pregunta.Enunciado = datos.Enunciado
+	pregunta.Explicacion = datos.Explicacion
 	pregunta.Orden = datos.Orden
 	pregunta.Activo = datos.Activo
 	if id == 0 {

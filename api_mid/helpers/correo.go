@@ -1,3 +1,5 @@
+// GUÍA: HELPER: envía correos por Gmail (SMTP).
+
 package helpers
 
 import (
