@@ -1,6 +1,9 @@
+// GUÍA: HELPER: envía correos por Gmail (SMTP).
+
 package helpers
 
 import (
+<<<<<<< HEAD
 <<<<<<< HEAD
 	"bytes"
 	"context"
@@ -62,6 +65,8 @@ func EnviarCorreo(para string, asunto string, cuerpo string) error {
 
 	if clienteGmail == nil {
 =======
+=======
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 	"crypto/tls"
 	"encoding/base64"
 	"fmt"
@@ -126,7 +131,10 @@ func CorreoConfigurado() bool {
 func EnviarCorreo(para string, asunto string, cuerpo string) error {
 
 	if !CorreoConfigurado() {
+<<<<<<< HEAD
 >>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
+=======
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 		if beego.BConfig.RunMode == "dev" {
 			fmt.Printf("[CORREO - SOLO DESARROLLO] Para: %s | %s\n%s\n", para, asunto, cuerpo)
 			return nil
@@ -134,6 +142,7 @@ func EnviarCorreo(para string, asunto string, cuerpo string) error {
 		return NuevoError(http.StatusServiceUnavailable, "El servicio de correo no esta configurado")
 	}
 
+<<<<<<< HEAD
 <<<<<<< HEAD
 	// Mensaje en formato MIME (el asunto se codifica para que salgan las tildes)
 	mensaje := strings.Join([]string{
@@ -158,6 +167,8 @@ func EnviarCorreo(para string, asunto string, cuerpo string) error {
 	if respuesta.StatusCode != http.StatusOK {
 		return NuevoError(http.StatusBadGateway, "Gmail no pudo enviar el correo")
 =======
+=======
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 	// Mensaje en formato MIME: el asunto se codifica para las tildes y
 	// el cuerpo va en base64 para que Gmail no corte lineas largas
 	mensaje := strings.Join([]string{
@@ -175,12 +186,16 @@ func EnviarCorreo(para string, asunto string, cuerpo string) error {
 	if err := enviarPorSmtp(para, []byte(mensaje)); err != nil {
 		fmt.Println("[CORREO] No se pudo enviar:", err)
 		return NuevoError(http.StatusBadGateway, "No fue posible enviar el correo, intenta de nuevo")
+<<<<<<< HEAD
 >>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
+=======
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 	}
 
 	return nil
 }
 
+<<<<<<< HEAD
 <<<<<<< HEAD
 // leerCredenciales arma la configuracion OAuth con credentials.json
 // (sirve tanto para credenciales de "Aplicacion de escritorio" como "Web").
@@ -284,6 +299,8 @@ func autorizarEnConsola(configuracion *oauth2.Config) (*oauth2.Token, error) {
 
 	return token, nil
 =======
+=======
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 // enviarPorSmtp abre la conexion con Gmail, inicia sesion y entrega el mensaje.
 func enviarPorSmtp(para string, mensaje []byte) error {
 
@@ -350,5 +367,8 @@ func valorOPorDefecto(variable string, porDefecto string) string {
 		return valor
 	}
 	return porDefecto
+<<<<<<< HEAD
 >>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
+=======
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 }

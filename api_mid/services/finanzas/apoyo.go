@@ -1,24 +1,36 @@
+// GUÍA: SERVICE: funciones de ayuda que usan los demás (categorías, revisar dueño, borrar).
+
 // Package finanzas tiene toda la logica del modulo de finanzas del MID:
 // resumen, libro mayor, Excel, metas, inversiones y la vista del admin.
 //
+<<<<<<< HEAD
 <<<<<<< HEAD
 // Aqui NO se crea, edita ni borra un registro suelto: eso la pagina lo
 // hace directo en crud_finanzas (puerto 8082), como dice la guia.
 // El MID solo hace lo que necesita logica: juntar tablas, validar o calcular.
 =======
+=======
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 // Crear, editar y borrar movimientos, metas e inversiones tambien pasa
 // por aqui (la guia decia que la pagina iba directo a crud_finanzas).
 // Asi el MID valida los datos y el dueno sale del token: nadie puede
 // guardar a nombre de otro ni tocar registros ajenos.
+<<<<<<< HEAD
 >>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
+=======
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 package finanzas
 
 import (
 	"fmt"
 <<<<<<< HEAD
+<<<<<<< HEAD
 =======
 	"net/http"
 >>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
+=======
+	"net/http"
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 	"strings"
 
 	"api_mid_financeup/helpers"
@@ -107,7 +119,10 @@ func usuarioExiste(idUsuario int) error {
 }
 
 <<<<<<< HEAD
+<<<<<<< HEAD
 =======
+=======
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 // registroDelUsuario trae del CRUD un registro (movimiento, meta o
 // inversion) completo, en un map, para cambiarle campos y mandarlo
 // entero con PUT (el PUT del CRUD reemplaza TODO el registro).
@@ -154,7 +169,10 @@ func borrarRegistro(tabla string, id int, idUsuario int, mensajeNoExiste string)
 	return helpers.Actualizar(direccion, registro)
 }
 
+<<<<<<< HEAD
 >>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
+=======
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 // tipoMovimiento convierte el campo EsIngreso (true/false) en la palabra
 // que usa la pagina: "ingreso" o "gasto".
 func tipoMovimiento(movimiento models.Movimiento) string {

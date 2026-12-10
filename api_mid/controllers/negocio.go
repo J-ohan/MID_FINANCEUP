@@ -81,7 +81,10 @@ func (c *NegocioController) GetSolicitudesUsuario() {
 	helpers.Responder(&c.Controller, http.StatusOK, resultado)
 }
 <<<<<<< HEAD
+<<<<<<< HEAD
 =======
+=======
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 
 // PUT /v1/admin/solicitudes-credito/:id  (aprobar o rechazar; body: {"estado": "aprobado"})
 func (c *NegocioController) PutEstadoSolicitud() {
@@ -121,4 +124,7 @@ func (c *NegocioController) GetSolicitudesAdmin() {
 
 	helpers.Responder(&c.Controller, http.StatusOK, resultado)
 }
+<<<<<<< HEAD
 >>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
+=======
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee

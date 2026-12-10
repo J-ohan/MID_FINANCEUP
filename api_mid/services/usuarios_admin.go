@@ -97,6 +97,7 @@ func ListarUsuariosAdmin() ([]map[string]interface{}, error) {
 }
 
 <<<<<<< HEAD
+<<<<<<< HEAD
 // CambiarRolUsuario le deja al usuario un solo rol activo: el que eligio el admin.
 func CambiarRolUsuario(idAdmin int, idUsuario int, datos models.DatosAdminUsuario) (map[string]interface{}, error) {
 
@@ -106,6 +107,8 @@ func CambiarRolUsuario(idAdmin int, idUsuario int, datos models.DatosAdminUsuari
 
 	nombre := strings.TrimSpace(datos.Rol)
 =======
+=======
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 // CrearUsuarioAdmin crea una cuenta desde el panel con las mismas reglas del registro.
 // Nace con rol Usuario; si el admin eligio otro rol, se le cambia despues.
 func CrearUsuarioAdmin(idAdmin int, datos models.DatosUsuarioAdmin) (map[string]interface{}, error) {
@@ -213,7 +216,10 @@ func EditarUsuarioAdmin(idAdmin int, idUsuario int, datos models.DatosUsuarioAdm
 func rolActivo(nombre string) (*models.Rol, error) {
 
 	nombre = strings.TrimSpace(nombre)
+<<<<<<< HEAD
 >>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
+=======
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 	if equivalente, existe := nombresDeRol[strings.ToLower(nombre)]; existe {
 		nombre = equivalente
 	}
@@ -223,6 +229,7 @@ func rolActivo(nombre string) (*models.Rol, error) {
 	}
 
 <<<<<<< HEAD
+<<<<<<< HEAD
 	if _, err := BuscarUsuario(idUsuario); err != nil {
 		return nil, err
 	}
@@ -230,11 +237,14 @@ func rolActivo(nombre string) (*models.Rol, error) {
 	// 1. El rol debe existir en la base
 =======
 >>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
+=======
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 	roles, err := todosLosRoles()
 	if err != nil {
 		return nil, err
 	}
 
+<<<<<<< HEAD
 <<<<<<< HEAD
 	var rolNuevo *models.Rol
 	for i := range roles {
@@ -246,6 +256,8 @@ func rolActivo(nombre string) (*models.Rol, error) {
 	if rolNuevo == nil {
 		return nil, helpers.NuevoError(http.StatusBadRequest, "Ese rol no existe")
 =======
+=======
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 	for i := range roles {
 		if roles[i].Activo && strings.EqualFold(roles[i].NombreRol, nombre) {
 			return &roles[i], nil
@@ -270,7 +282,10 @@ func CambiarRolUsuario(idAdmin int, idUsuario int, datos models.DatosAdminUsuari
 	rolNuevo, err := rolActivo(datos.Rol)
 	if err != nil {
 		return nil, err
+<<<<<<< HEAD
 >>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
+=======
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 	}
 
 	// 2. Asignaciones que ya tiene (activas e inactivas)

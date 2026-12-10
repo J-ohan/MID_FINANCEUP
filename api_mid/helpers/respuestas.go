@@ -1,3 +1,5 @@
+// GUÍA: HELPER: leer la petición (LeerId, LeerBody) y responder (Responder, ResponderError).
+
 package helpers
 
 import (

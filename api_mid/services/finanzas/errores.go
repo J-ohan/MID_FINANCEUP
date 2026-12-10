@@ -1,3 +1,5 @@
+// GUÍA: todos los mensajes de error de finanzas. Para cambiar un mensaje, cámbialo aquí.
+
 package finanzas
 
 import (
@@ -61,10 +63,13 @@ func errNoSeImporto(concepto string) error {
 // Metas
 var (
 <<<<<<< HEAD
+<<<<<<< HEAD
 	errIdMeta      = helpers.NuevoError(http.StatusBadRequest, "El id de la meta debe ser mayor a 0")
 	errValorAbono  = helpers.NuevoError(http.StatusBadRequest, "El valor del abono debe ser mayor a 0")
 	errMetaBorrada = helpers.NuevoError(http.StatusNotFound, mensajeMetaNoExiste)
 =======
+=======
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 	errIdMeta     = helpers.NuevoError(http.StatusBadRequest, "El id de la meta debe ser mayor a 0")
 	errValorAbono = helpers.NuevoError(http.StatusBadRequest, "El valor del abono debe ser mayor a 0")
 )
@@ -76,14 +81,20 @@ var (
 	errActualMeta   = helpers.NuevoError(http.StatusBadRequest, "Lo ahorrado no puede ser negativo")
 	errIconoOColor  = helpers.NuevoError(http.StatusBadRequest, "El icono (maximo 50 caracteres) o el color (maximo 20) es muy largo")
 	errFechaLimite  = helpers.NuevoError(http.StatusBadRequest, "La fecha limite debe ser AAAA-MM-DD")
+<<<<<<< HEAD
 >>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
+=======
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 )
 
 // mensajeMetaNoExiste se usa con helpers.ConsultarUno, que arma el 404.
 const mensajeMetaNoExiste = "La meta no existe"
 
 <<<<<<< HEAD
+<<<<<<< HEAD
 =======
+=======
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 // Datos de una inversion nueva o editada
 var (
 	errNombreInversion = helpers.NuevoError(http.StatusBadRequest, "El nombre de la inversion es obligatorio (maximo 120 caracteres)")
@@ -100,7 +111,10 @@ const (
 	mensajeInversionNoExiste  = "La inversion no existe"
 )
 
+<<<<<<< HEAD
 >>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
+=======
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 // Avisos: no detienen la respuesta, solo le cuentan a la pagina que
 // una parte no se pudo cargar (por ejemplo, la grafica de inversiones).
 const avisoGraficaInversiones = "No se pudo cargar el historial de algunas inversiones; la grafica puede estar incompleta"

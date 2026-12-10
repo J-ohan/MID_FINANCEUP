@@ -20,16 +20,32 @@ type Usuario struct {
 	AceptaTerminos          bool      `json:"AceptaTerminos"`
 	FechaAceptacionTerminos time.Time `json:"FechaAceptacionTerminos"`
 <<<<<<< HEAD
+<<<<<<< HEAD
 =======
 	VersionPolitica         string    `json:"VersionPolitica"`
 	EmailVerificado         bool      `json:"EmailVerificado"` // false hasta escribir el codigo del registro
 >>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
+=======
+	VersionPolitica         string    `json:"VersionPolitica"`
+	EmailVerificado         bool      `json:"EmailVerificado"` // false hasta escribir el codigo del registro
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 	Estado                  string    `json:"Estado"`
 	FechaRegistro           time.Time `json:"FechaRegistro"`
 	FechaUltimaSesion       time.Time `json:"FechaUltimaSesion"`
 	Activo                  bool      `json:"Activo"`
 	FechaCreacion           time.Time `json:"FechaCreacion"`
 	FechaModificacion       time.Time `json:"FechaModificacion"`
+}
+
+// VersionPolitica: tabla auth.version_politica (una fila por version publicada
+// de la politica de datos; solo una tiene Vigente = true).
+type VersionPolitica struct {
+	Id            int       `json:"Id"`
+	Version       string    `json:"Version"`
+	FechaVigencia time.Time `json:"FechaVigencia"`
+	Resumen       string    `json:"Resumen"`
+	Vigente       bool      `json:"Vigente"`
+	Activo        bool      `json:"Activo"`
 }
 
 type Credencial struct {
@@ -62,6 +78,30 @@ type CodigoVerificacion struct {
 	FechaModificacion time.Time `json:"FechaModificacion"`
 }
 
+// RegistroPendiente: quien se registro y todavia no confirma su correo.
+// El usuario se crea en la tabla usuario solo cuando escribe el codigo correcto.
+type RegistroPendiente struct {
+	Id                int       `json:"Id"`
+	Email             string    `json:"Email"`
+	Nombre            string    `json:"Nombre"`
+	Apellido          string    `json:"Apellido"`
+<<<<<<< HEAD
+=======
+	Telefono          string    `json:"Telefono"`
+	Ciudad            string    `json:"Ciudad"`
+	Direccion         string    `json:"Direccion"`
+>>>>>>> f9ac36d0e99fa81e060ccdf1bef5c72dd704ce02
+	FechaNacimiento   time.Time `json:"FechaNacimiento"`
+	VersionPolitica   string    `json:"VersionPolitica"`
+	ContrasenaHash    string    `json:"ContrasenaHash"` // la clave ya cifrada
+	CodigoHash        string    `json:"CodigoHash"`     // el codigo ya cifrado
+	FechaExpiracion   time.Time `json:"FechaExpiracion"`
+	FechaEnvio        time.Time `json:"FechaEnvio"`
+	Intentos          int       `json:"Intentos"`
+	FechaCreacion     time.Time `json:"FechaCreacion"`
+	FechaModificacion time.Time `json:"FechaModificacion"`
+}
+
 type CuentaSocial struct {
 	Id             int    `json:"Id"`
 	IdUsuario      *Ref   `json:"IdUsuario"`
@@ -73,9 +113,12 @@ type CuentaSocial struct {
 
 type Rol struct {
 <<<<<<< HEAD
+<<<<<<< HEAD
 	Id        int    `json:"Id"`
 	NombreRol string `json:"NombreRol"`
 =======
+=======
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 	Id          int    `json:"Id"`
 	NombreRol   string `json:"NombreRol"`
 	Descripcion string `json:"Descripcion"`
@@ -97,7 +140,10 @@ type RolPermiso struct {
 	IdRol     *Ref `json:"IdRol"`
 	IdPermiso *Ref `json:"IdPermiso"`
 	Activo    bool `json:"Activo"`
+<<<<<<< HEAD
 >>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
+=======
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 }
 
 type UsuarioRol struct {
@@ -136,10 +182,20 @@ type DatosRegistro struct {
 	Direccion       string `json:"direccion"`
 	AceptaTerminos  bool   `json:"acepta_terminos"`
 <<<<<<< HEAD
+<<<<<<< HEAD
 =======
+=======
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 	VersionPolitica string `json:"version_politica"` // version de la politica de datos que acepto
 	FechaNacimiento string `json:"fecha_nacimiento"` // "2006-01-02"; obligatoria en el registro
-	ConfirmarCorreo bool   `json:"-"`                // true: la cuenta queda sin confirmar hasta escribir el codigo
+}
+
+// DatosCodigoRegistro: POST /v1/registro/verificar y /v1/registro/reenviar.
+// IdRegistroPendiente no lo manda la pagina: sale del token_verificacion.
+type DatosCodigoRegistro struct {
+	TokenVerificacion   string `json:"token_verificacion"`
+	Codigo              string `json:"codigo"`
+	IdRegistroPendiente int    `json:"-"`
 }
 
 // DatosUsuarioAdmin: el admin crea (POST /v1/admin/usuarios) o edita
@@ -164,7 +220,10 @@ type DatosPerfil struct {
 	Ciudad          string `json:"ciudad"`
 	Direccion       string `json:"direccion"`
 	FechaNacimiento string `json:"fecha_nacimiento"` // "2006-01-02" o vacio
+<<<<<<< HEAD
 >>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
+=======
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 }
 
 type DatosLogin struct {
@@ -216,7 +275,10 @@ type DatosAdminUsuario struct {
 	Motivo string `json:"motivo"`
 }
 <<<<<<< HEAD
+<<<<<<< HEAD
 =======
+=======
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 
 // DatosPolitica: body de PUT /v1/perfil/:id/politica
 type DatosPolitica struct {
@@ -244,4 +306,7 @@ type DatosRol struct {
 type DatosPermisosRol struct {
 	Permisos []string `json:"permisos"`
 }
+<<<<<<< HEAD
 >>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
+=======
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee

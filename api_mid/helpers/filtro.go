@@ -1,8 +1,11 @@
+// GUÍA: HELPER: revisa el token y los permisos ANTES de cada ruta.
+
 package helpers
 
 import (
 	"encoding/json"
 	"net/http"
+<<<<<<< HEAD
 <<<<<<< HEAD
 	"regexp"
 =======
@@ -10,6 +13,11 @@ import (
 	"regexp"
 	"slices"
 >>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
+=======
+	"path"
+	"regexp"
+	"slices"
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 	"strconv"
 	"strings"
 
@@ -20,26 +28,37 @@ import (
 // ============================================================
 // FILTRO DE AUTENTICACION
 <<<<<<< HEAD
+<<<<<<< HEAD
 // Corre ANTES de cada ruta (se activa en main.go). Hace 3 cosas:
 =======
 // Corre ANTES de cada ruta (se activa en main.go). Hace 4 cosas:
 >>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
+=======
+// Corre ANTES de cada ruta (se activa en main.go). Hace 4 cosas:
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 //   1. Deja pasar sin token las rutas publicas (login, registro...).
 //   2. En las demas exige "Authorization: Bearer <token>" (si no, 401).
 //   3. Revisa que el usuario solo pida SUS datos: si el id de la URL,
 //      el ?usuario= o el "id_usuario" del body no es el suyo, responde 403.
 //      El rol "admin" puede ver los datos de todos.
 <<<<<<< HEAD
+<<<<<<< HEAD
 =======
 //   4. En /v1/admin/* deja entrar al Administrador y, a los demas, solo
 //      si su rol tiene el permiso de esa ruta (permisosDelPanel).
 >>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
+=======
+//   4. En /v1/admin/* deja entrar al Administrador y, a los demas, solo
+//      si su rol tiene el permiso de esa ruta (permisosDelPanel).
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 // ============================================================
 
 // Rutas que no necesitan token ("METODO /ruta").
 var rutasPublicas = map[string]bool{
 	"GET /v1/estado":                true,
 	"POST /v1/registro":             true,
+	"POST /v1/registro/verificar":   true,
+	"POST /v1/registro/reenviar":    true,
 	"POST /v1/login":                true,
 	"POST /v1/login/verificar":      true,
 	"POST /v1/login/reenviar":       true,
@@ -47,11 +66,18 @@ var rutasPublicas = map[string]bool{
 	"POST /v1/recuperar-contrasena": true,
 	"PUT /v1/recuperar-contrasena":  true,
 <<<<<<< HEAD
+<<<<<<< HEAD
 =======
 	"GET /v1/preguntas-frecuentes":  true,
 	"GET /v1/textos/educacion":      true,
 	"GET /v1/textos/alianzas":       true,
 >>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
+=======
+	"GET /v1/preguntas-frecuentes":  true,
+	"GET /v1/textos/educacion":      true,
+	"GET /v1/textos/alianzas":       true,
+	"GET /v1/politica/vigente":      true, // el registro la necesita antes de tener sesion
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 }
 
 // Catalogos publicos (solo lectura). Con ?usuario= si piden token.
@@ -64,11 +90,14 @@ var rutasConIdUsuario = []*regexp.Regexp{
 }
 
 <<<<<<< HEAD
+<<<<<<< HEAD
 // FiltroAutenticacion revisa el token y los permisos antes de cada ruta.
 func FiltroAutenticacion(ctx *context.Context) {
 	metodo := strings.ToUpper(ctx.Input.Method())
 	ruta := "/" + strings.Trim(strings.TrimSpace(ctx.Input.URL()), "/")
 =======
+=======
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 // rutaDelPanel une un metodo y una ruta de /v1/admin con el permiso que pide.
 type rutaDelPanel struct {
 	metodo  string
@@ -85,11 +114,13 @@ var permisosDelPanel = []rutaDelPanel{
 	{"PUT", regexp.MustCompile(`^/v1/admin/usuarios/\d+$`), "usuarios.editar"},
 	{"PUT", regexp.MustCompile(`^/v1/admin/usuarios/\d+/estado$`), "usuarios.bloquear"},
 	{"GET", regexp.MustCompile(`^/v1/admin/(finanzas|libro-mayor)$`), "finanzas.ver"},
-	{"DELETE", regexp.MustCompile(`^/v1/admin/(lecciones|detalles-curso)/\d+$`), "cursos.editar"},
+	{"DELETE", regexp.MustCompile(`^/v1/admin/(lecciones|detalles-curso)/\d+$`), "cursos.eliminar"},
 	{"PUT", regexp.MustCompile(`^/v1/admin/(lecciones|detalles-curso)/\d+$`), "cursos.editar"},
 	{"POST", regexp.MustCompile(`^/v1/admin/cursos/\d+/(lecciones|detalles)$`), "cursos.editar"},
 	{"GET", regexp.MustCompile(`^/v1/admin/cursos/\d+/(lecciones|detalles)$`), "cursos.ver"},
 	{"GET", regexp.MustCompile(`^/v1/admin/instructores$`), "cursos.ver"},
+	{"GET", regexp.MustCompile(`^/v1/admin/cursos/retirados$`), "cursos.ver"},
+	{"PUT", regexp.MustCompile(`^/v1/admin/cursos/\d+/reactivar$`), "cursos.editar"},
 	{"POST", regexp.MustCompile(`^/v1/admin/cursos$`), "cursos.crear"},
 	{"PUT", regexp.MustCompile(`^/v1/admin/cursos/\d+$`), "cursos.editar"},
 	{"DELETE", regexp.MustCompile(`^/v1/admin/cursos/\d+$`), "cursos.eliminar"},
@@ -100,7 +131,7 @@ var permisosDelPanel = []rutaDelPanel{
 	{"GET", regexp.MustCompile(`^/v1/admin/lecciones/\d+/preguntas$`), "cursos.ver"},
 	{"POST", regexp.MustCompile(`^/v1/admin/lecciones/\d+/preguntas$`), "cursos.editar"},
 	{"PUT", regexp.MustCompile(`^/v1/admin/preguntas/\d+$`), "cursos.editar"},
-	{"DELETE", regexp.MustCompile(`^/v1/admin/preguntas/\d+$`), "cursos.editar"},
+	{"DELETE", regexp.MustCompile(`^/v1/admin/preguntas/\d+$`), "cursos.eliminar"},
 	{"GET", regexp.MustCompile(`^/v1/admin/textos/educacion(/[a-z0-9._-]+)?$`), "cursos.ver"},
 	{"PUT", regexp.MustCompile(`^/v1/admin/textos/educacion/[a-z0-9._-]+$`), "cursos.editar"},
 	{"GET", regexp.MustCompile(`^/v1/admin/pqr$`), "pqr.ver"},
@@ -108,6 +139,8 @@ var permisosDelPanel = []rutaDelPanel{
 	{"DELETE", regexp.MustCompile(`^/v1/admin/pqr/\d+$`), "pqr.cerrar"},
 	{"GET", regexp.MustCompile(`^/v1/admin/(aliados|solicitudes-credito)$`), "alianzas.ver"},
 	{"PUT", regexp.MustCompile(`^/v1/admin/solicitudes-credito/\d+$`), "alianzas.aprobar"},
+	{"GET", regexp.MustCompile(`^/v1/admin/ofertas/retirados$`), "alianzas.ver"},
+	{"PUT", regexp.MustCompile(`^/v1/admin/ofertas/\d+/reactivar$`), "alianzas.editar"},
 	{"POST", regexp.MustCompile(`^/v1/admin/ofertas$`), "alianzas.crear"},
 	{"PUT", regexp.MustCompile(`^/v1/admin/ofertas/\d+$`), "alianzas.editar"},
 	{"DELETE", regexp.MustCompile(`^/v1/admin/ofertas/\d+$`), "alianzas.editar"},
@@ -148,7 +181,10 @@ func FiltroAutenticacion(ctx *context.Context) {
 	// Se limpia la ruta ("//v1/./admin/" -> "/v1/admin") y se pasa a minusculas
 	// para que nadie se salte las revisiones escribiendo la URL de otra forma.
 	ruta := strings.ToLower(path.Clean("/" + strings.TrimSpace(ctx.Input.URL())))
+<<<<<<< HEAD
 >>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
+=======
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 
 	// OPTIONS y rutas públicas no necesitan token.
 	if metodo == http.MethodOptions || rutasPublicas[metodo+" "+ruta] {
@@ -166,8 +202,8 @@ func FiltroAutenticacion(ctx *context.Context) {
 		return
 	}
 
-	// El token temporal del login no sirve para entrar a las demas rutas
-	if datos.Rol == RolVerificacion {
+	// Los tokens temporales (login y registro) no sirven para entrar a las demas rutas
+	if datos.Rol == RolVerificacion || datos.Rol == RolRegistroPendiente {
 		responderFiltro(ctx, NuevoError(http.StatusUnauthorized, "La sesion no es valida. Inicia sesion de nuevo."))
 		return
 	}
@@ -176,15 +212,21 @@ func FiltroAutenticacion(ctx *context.Context) {
 	ctx.Input.SetData("token", datos)
 
 <<<<<<< HEAD
+<<<<<<< HEAD
 	if strings.HasPrefix(ruta, "/v1/admin/") && datos.Rol != "admin" {
 		responderFiltro(ctx, NuevoError(http.StatusForbidden, "Solo un administrador puede ver esta informacion"))
 =======
+=======
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 	// Rutas del panel: el Administrador entra a todas; los demas solo si su rol tiene el permiso
 	if strings.HasPrefix(ruta, "/v1/admin/") {
 		if datos.Rol != "admin" && !datos.Tiene(PermisoDeLaRuta(metodo, ruta)) {
 			responderFiltro(ctx, NuevoError(http.StatusForbidden, "Tu rol no tiene permiso para esta accion"))
 		}
+<<<<<<< HEAD
 >>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
+=======
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 		return
 	}
 

@@ -1,3 +1,5 @@
+// GUÍA: SERVICE: arma el resumen del Panel (saldo, ingresos, gastos).
+
 package finanzas
 
 import (

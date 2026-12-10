@@ -1,3 +1,5 @@
+// GUÍA: SERVICE: valida y guarda movimientos en crud_finanzas.
+
 package finanzas
 
 import (
@@ -13,12 +15,15 @@ import (
 // ============================================================
 // LIBRO MAYOR (tabla movimiento_ingreso_egreso)
 <<<<<<< HEAD
+<<<<<<< HEAD
 // GET /v1/movimientos/usuario/:id
 //
 // Crear, editar o borrar UN movimiento no esta aqui: la pagina
 // lo hace directo en crud_finanzas (POST/PUT/DELETE
 // /v1/movimiento_ingreso_egreso), como dice la guia.
 =======
+=======
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 // GET    /v1/movimientos/usuario/:id
 // POST   /v1/movimientos
 // PUT    /v1/movimientos/:id
@@ -26,7 +31,10 @@ import (
 //
 // Crear y editar usan las mismas reglas que una fila del Excel
 // (nuevoMovimiento), asi el formulario y la importacion no se contradicen.
+<<<<<<< HEAD
 >>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
+=======
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 // ============================================================
 
 // validarFiltros revisa que los filtros que llegan en la URL tengan
@@ -216,7 +224,10 @@ func nuevoMovimiento(idUsuario int, fila models.FilaExcel, categoriaPorNombre ma
 	return movimiento, nil
 }
 <<<<<<< HEAD
+<<<<<<< HEAD
 =======
+=======
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 
 // CrearMovimiento guarda un movimiento nuevo a nombre de idUsuario
 // (el usuario del token, nunca uno que llegue en el body).
@@ -303,4 +314,7 @@ func BorrarMovimiento(idMovimiento int, idUsuario int) (map[string]interface{}, 
 
 	return map[string]interface{}{"mensaje": "Movimiento eliminado", "id": idMovimiento}, nil
 }
+<<<<<<< HEAD
 >>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
+=======
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee

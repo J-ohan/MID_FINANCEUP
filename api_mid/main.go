@@ -16,10 +16,14 @@ func main() {
 	helpers.CargarUrls()
 	helpers.CargarSeguridad() // lee JWT_SECRETO para firmar los tokens de sesion
 <<<<<<< HEAD
+<<<<<<< HEAD
 	helpers.CargarCorreo()    // conecta con Gmail (credentials/credentials.json y token/token.json)
 =======
 	helpers.CargarCorreo()    // lee la cuenta de Gmail que envia los codigos (SMTP_USUARIO y SMTP_CLAVE)
 >>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
+=======
+	helpers.CargarCorreo()    // lee la cuenta de Gmail que envia los codigos (SMTP_USUARIO y SMTP_CLAVE)
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 
 	if beego.BConfig.RunMode == "dev" {
 		beego.BConfig.WebConfig.DirectoryIndex = true

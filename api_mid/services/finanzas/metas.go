@@ -1,17 +1,25 @@
+// GUÍA: SERVICE: valida y guarda metas y abonos en crud_finanzas.
+
 package finanzas
 
 import (
 <<<<<<< HEAD
+<<<<<<< HEAD
 	"fmt"
 	"math"
 =======
+=======
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 	"encoding/json"
 	"fmt"
 	"math"
 	"strings"
 	"time"
 	"unicode/utf8"
+<<<<<<< HEAD
 >>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
+=======
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 
 	"api_mid_financeup/helpers"
 	"api_mid_financeup/models"
@@ -20,18 +28,24 @@ import (
 // ============================================================
 // METAS DE AHORRO (tabla meta)
 <<<<<<< HEAD
+<<<<<<< HEAD
 // GET /v1/metas/usuario/:id
 // PUT /v1/metas/:id/abono
 //
 // Crear, editar o borrar una meta no esta aqui: la pagina lo hace
 // directo en crud_finanzas (/v1/meta), como dice la guia.
 =======
+=======
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 // GET    /v1/metas/usuario/:id
 // POST   /v1/metas
 // PUT    /v1/metas/:id
 // DELETE /v1/metas/:id
 // PUT    /v1/metas/:id/abono
+<<<<<<< HEAD
 >>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
+=======
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 // ============================================================
 
 // armarMeta pasa una meta al formato de la pagina y calcula:
@@ -47,6 +61,7 @@ func armarMeta(meta models.Meta) map[string]interface{} {
 
 	return map[string]interface{}{
 <<<<<<< HEAD
+<<<<<<< HEAD
 		"id":         meta.Id,
 		"nombre":     meta.Nombre,
 		"icono":      meta.Icono,
@@ -58,6 +73,8 @@ func armarMeta(meta models.Meta) map[string]interface{} {
 }
 
 =======
+=======
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 		"id":          meta.Id,
 		"nombre":      meta.Nombre,
 		"icono":       meta.Icono,
@@ -77,7 +94,10 @@ func fechaOVacio(fecha time.Time) string {
 	return fecha.Format("2006-01-02")
 }
 
+<<<<<<< HEAD
 >>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
+=======
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 // MetasUsuario devuelve las metas del usuario con su porcentaje, cuantas
 // estan cumplidas y los totales (todo lo ahorrado y todo lo que quiere ahorrar).
 func MetasUsuario(idUsuario int) (map[string]interface{}, error) {
@@ -140,6 +160,7 @@ func AbonarMeta(idMeta int, valor float64, idUsuario int) (map[string]interface{
 	}
 
 <<<<<<< HEAD
+<<<<<<< HEAD
 	// 2. Traer la meta completa (404 si no existe)
 	var meta map[string]interface{}
 	direccion := fmt.Sprintf("%s/meta/%d", helpers.UrlCrudFinanzas, idMeta)
@@ -159,6 +180,8 @@ func AbonarMeta(idMeta int, valor float64, idUsuario int) (map[string]interface{
 	}
 
 =======
+=======
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 	// 2. Traer la meta completa (404 si no existe, esta borrada o es de otro)
 	meta, direccion, err := registroDelUsuario("meta", idMeta, idUsuario, mensajeMetaNoExiste)
 
@@ -166,7 +189,10 @@ func AbonarMeta(idMeta int, valor float64, idUsuario int) (map[string]interface{
 		return nil, err
 	}
 
+<<<<<<< HEAD
 >>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
+=======
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 	// 3. Sumar el abono a lo que ya llevaba
 	actual, _ := meta["MontoActual"].(float64)
 	meta["MontoActual"] = actual + valor
@@ -183,7 +209,10 @@ func AbonarMeta(idMeta int, valor float64, idUsuario int) (map[string]interface{
 	}, nil
 }
 <<<<<<< HEAD
+<<<<<<< HEAD
 =======
+=======
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 
 // validarMeta revisa los datos del formulario "Nueva meta" / "Editar meta"
 // (los limites son los de la tabla en la base de datos) y devuelve la
@@ -311,4 +340,7 @@ func BorrarMeta(idMeta int, idUsuario int) (map[string]interface{}, error) {
 
 	return map[string]interface{}{"mensaje": "Meta eliminada", "id": idMeta}, nil
 }
+<<<<<<< HEAD
 >>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
+=======
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee

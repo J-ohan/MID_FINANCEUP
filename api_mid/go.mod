@@ -7,9 +7,12 @@ require (
 	github.com/joho/godotenv v1.5.1
 	golang.org/x/crypto v0.57.0
 <<<<<<< HEAD
+<<<<<<< HEAD
 	golang.org/x/oauth2 v0.37.0
 =======
 >>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
+=======
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 )
 
 require (

@@ -10,8 +10,14 @@ api_mid/swagger/
 api_mid/credentials/
 api_mid/token/
 <<<<<<< HEAD
+<<<<<<< HEAD
 .env.example
 =======
 .env.example
 CLAUDE.md
 >>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
+=======
+.env.example
+CLAUDE.md
+api_mid/storage/pqr_adjuntos/
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee

@@ -13,16 +13,22 @@ type Escuela struct {
 	Descripcion string `json:"Descripcion"`
 	Orden       int    `json:"Orden"`
 <<<<<<< HEAD
+<<<<<<< HEAD
 }
 
 type Instructor struct {
 =======
+=======
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 	Activo      bool   `json:"Activo"`
 }
 
 type Instructor struct {
 	Activo    bool
+<<<<<<< HEAD
 >>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
+=======
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 	Id        int    `json:"Id"`
 	Nombre    string `json:"Nombre"`
 	Cargo     string `json:"Cargo"`
@@ -42,9 +48,11 @@ type ModuloEducativo struct {
 	Duracion          string    `json:"Duracion"`
 	ResumenLecciones  string    `json:"ResumenLecciones"`
 	OtorgaCertificado bool      `json:"OtorgaCertificado"`
+	NotaMinima        int       `json:"NotaMinima"`
 	Estudiantes       int       `json:"Estudiantes"`
 	Calificacion      float64   `json:"Calificacion"`
 	UrlThumbnail      string    `json:"UrlThumbnail"`
+<<<<<<< HEAD
 <<<<<<< HEAD
 	FechaModificacion time.Time `json:"FechaModificacion"`
 }
@@ -58,24 +66,27 @@ type ModuloDetalle struct {
 type Leccion struct {
 =======
 	Contenido         string    `json:"Contenido"`
+=======
+	Contenido         *string   `json:"Contenido"`
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 	Activo            bool      `json:"Activo"`
 	FechaModificacion time.Time `json:"FechaModificacion"`
 }
 
 // DatosCursoAdmin es lo que manda el admin al crear o editar un curso.
 type DatosCursoAdmin struct {
-	IdInstructor      *int     `json:"id_instructor"`
-	UrlThumbnail      *string  `json:"url_thumbnail"`
-	OtorgaCertificado *bool    `json:"otorga_certificado"`
-	Estudiantes       *int     `json:"estudiantes"`
-	Calificacion      *float64 `json:"calificacion"`
-	IdEscuela         int      `json:"id_escuela"`
-	Titulo            string   `json:"titulo"`
-	Descripcion       string   `json:"descripcion"`
-	Categoria         string   `json:"categoria"`
-	Nivel             string   `json:"nivel"`
-	Formato           string   `json:"formato"`
-	Duracion          string   `json:"duracion"`
+	Contenido         string  `json:"contenido"`
+	IdInstructor      *int    `json:"id_instructor"`
+	UrlThumbnail      *string `json:"url_thumbnail"`
+	OtorgaCertificado *bool   `json:"otorga_certificado"`
+	IdEscuela         int     `json:"id_escuela"`
+	Titulo            string  `json:"titulo"`
+	Descripcion       string  `json:"descripcion"`
+	Categoria         string  `json:"categoria"`
+	Nivel             string  `json:"nivel"`
+	Formato           string  `json:"formato"`
+	Duracion          string  `json:"duracion"`
+	NotaMinima        *int    `json:"nota_minima"`
 }
 
 type ModuloDetalle struct {
@@ -90,7 +101,10 @@ type ModuloDetalle struct {
 type Leccion struct {
 	Activo          bool
 	Slug            string
+<<<<<<< HEAD
 >>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
+=======
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 	Id              int    `json:"Id"`
 	IdModulo        *Ref   `json:"IdModulo"`
 	IdContenido     *Ref   `json:"IdContenido"`
@@ -146,7 +160,10 @@ type DatosUsuarioCurso struct {
 	IdModulo  int `json:"id_modulo"`
 }
 <<<<<<< HEAD
+<<<<<<< HEAD
 =======
+=======
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 
 type LeccionAdmin struct {
 	Id          int    `json:"id"`
@@ -200,8 +217,10 @@ type QuizPregunta struct {
 	Id        int    `json:"Id"`
 	IdLeccion *Ref   `json:"IdLeccion"`
 	Enunciado string `json:"Enunciado"`
-	Orden     int    `json:"Orden"`
-	Activo    bool   `json:"Activo"`
+	// Explicacion se muestra al calificar; el cliente no la recibe antes de enviar.
+	Explicacion string `json:"Explicacion"`
+	Orden       int    `json:"Orden"`
+	Activo      bool   `json:"Activo"`
 }
 
 type QuizOpcion struct {
@@ -223,11 +242,12 @@ type OpcionAdmin struct {
 }
 
 type PreguntaAdmin struct {
-	Id        int           `json:"id"`
-	Enunciado string        `json:"enunciado"`
-	Orden     int           `json:"orden"`
-	Activo    bool          `json:"activo"`
-	Opciones  []OpcionAdmin `json:"opciones"`
+	Id          int           `json:"id"`
+	Enunciado   string        `json:"enunciado"`
+	Explicacion string        `json:"explicacion"`
+	Orden       int           `json:"orden"`
+	Activo      bool          `json:"activo"`
+	Opciones    []OpcionAdmin `json:"opciones"`
 }
 
 // RespuestasQuiz es lo que manda la clase al responder el cuestionario.
@@ -250,4 +270,7 @@ type TextoPaginaEducacion struct {
 	Descripcion       string    `json:"Descripcion"`
 	FechaModificacion time.Time `json:"FechaModificacion"`
 }
+<<<<<<< HEAD
 >>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
+=======
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee

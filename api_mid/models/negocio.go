@@ -7,6 +7,7 @@ import "time"
 // ------------------------------------------------------------
 
 <<<<<<< HEAD
+<<<<<<< HEAD
 type Banco struct {
 	Id          int    `json:"Id"`
 	NombreBanco string `json:"NombreBanco"`
@@ -41,23 +42,25 @@ type ProductoCrediticio struct {
 	CtaSecundaria    string  `json:"CtaSecundaria"`
 	Activo           bool    `json:"Activo"`
 =======
+=======
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 // Banco tiene todas las columnas: el PUT del CRUD reemplaza el registro completo.
 type Banco struct {
-	Id                 int     `json:"Id"`
-	NombreBanco        string  `json:"NombreBanco"`
-	TipoAliado         string  `json:"TipoAliado"`
-	Ciudad             string  `json:"Ciudad"`
-	Contacto           string  `json:"Contacto"`
-	Telefono           string  `json:"Telefono"`
-	Email              string  `json:"Email"`
-	ComisionPorcentaje float64 `json:"ComisionPorcentaje"`
-	UrlLogo            string  `json:"UrlLogo"`
-	LogoTexto          string  `json:"LogoTexto"`
-	LogoFondo          string  `json:"LogoFondo"`
-	Descripcion        string  `json:"Descripcion"`
-	SitioWeb           string  `json:"SitioWeb"`
-	Estado             string  `json:"Estado"`
-	Activo             bool    `json:"Activo"`
+	Id                 int      `json:"Id"`
+	NombreBanco        string   `json:"NombreBanco"`
+	TipoAliado         string   `json:"TipoAliado"`
+	Ciudad             *string  `json:"Ciudad"`
+	Contacto           *string  `json:"Contacto"`
+	Telefono           *string  `json:"Telefono"`
+	Email              *string  `json:"Email"`
+	ComisionPorcentaje *float64 `json:"ComisionPorcentaje"`
+	UrlLogo            string   `json:"UrlLogo"`
+	LogoTexto          string   `json:"LogoTexto"`
+	LogoFondo          string   `json:"LogoFondo"`
+	Descripcion        string   `json:"Descripcion"`
+	SitioWeb           *string  `json:"SitioWeb"`
+	Estado             string   `json:"Estado"`
+	Activo             bool     `json:"Activo"`
 }
 
 type ProductoCrediticio struct {
@@ -76,7 +79,7 @@ type ProductoCrediticio struct {
 	TasaMaxima       *float64 `json:"TasaMaxima"`
 	PlazoMinimo      int      `json:"PlazoMinimo"`
 	PlazoMaximo      int      `json:"PlazoMaximo"`
-	Requisitos       string   `json:"Requisitos"`
+	Requisitos       *string  `json:"Requisitos"`
 	TiempoAprobacion string   `json:"TiempoAprobacion"`
 	Calificacion     float64  `json:"Calificacion"`
 	Usuarios         int      `json:"Usuarios"`
@@ -86,7 +89,10 @@ type ProductoCrediticio struct {
 	CtaSecundaria    string   `json:"CtaSecundaria"`
 	UrlImagen        string   `json:"UrlImagen"`
 	Activo           bool     `json:"Activo"`
+<<<<<<< HEAD
 >>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
+=======
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 }
 
 type ProductoDetalle struct {
@@ -94,6 +100,7 @@ type ProductoDetalle struct {
 	IdProducto *Ref   `json:"IdProducto"`
 	Tipo       string `json:"Tipo"`
 	Texto      string `json:"Texto"`
+<<<<<<< HEAD
 <<<<<<< HEAD
 }
 
@@ -112,6 +119,8 @@ type AsesorBancario struct {
 	Nombre   string `json:"Nombre"`
 	Apellido string `json:"Apellido"`
 =======
+=======
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 	Orden      int    `json:"Orden"`
 	Activo     bool   `json:"Activo"`
 }
@@ -152,7 +161,10 @@ type TextoPaginaAlianzas struct {
 	Valor             string    `json:"Valor"`
 	Descripcion       string    `json:"Descripcion"`
 	FechaModificacion time.Time `json:"FechaModificacion"`
+<<<<<<< HEAD
 >>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
+=======
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 }
 
 type Lead struct {
@@ -173,13 +185,19 @@ type Lead struct {
 	EstadoLead           string    `json:"EstadoLead"`
 	FechaGeneracion      time.Time `json:"FechaGeneracion"`
 <<<<<<< HEAD
+<<<<<<< HEAD
 	Activo               bool      `json:"Activo"`
 =======
+=======
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 	FechaContacto        time.Time `json:"FechaContacto"`
 	Observaciones        string    `json:"Observaciones"`
 	Activo               bool      `json:"Activo"`
 	FechaCreacion        time.Time `json:"FechaCreacion"`
+<<<<<<< HEAD
 >>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
+=======
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 }
 
 // ------------------------------------------------------------
@@ -187,14 +205,20 @@ type Lead struct {
 // ------------------------------------------------------------
 
 <<<<<<< HEAD
+<<<<<<< HEAD
 =======
+=======
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 // DatosEstadoSolicitud: lo que manda el panel al aprobar o rechazar una solicitud.
 type DatosEstadoSolicitud struct {
 	Estado        string `json:"estado"`        // "aprobado" o "rechazado"
 	Observaciones string `json:"observaciones"` // opcional
 }
 
+<<<<<<< HEAD
 >>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
+=======
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 type DatosSolicitudCredito struct {
 	IdUsuario      int     `json:"id_usuario"`
 	IdProducto     int     `json:"id_producto"`
@@ -208,10 +232,15 @@ type DatosSolicitudCredito struct {
 	AceptaTerminos bool    `json:"acepta_terminos"`
 }
 <<<<<<< HEAD
+<<<<<<< HEAD
 =======
+=======
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 
 // Lo que manda el admin al crear o editar una oferta
 type DatosOfertaAdmin struct {
+	Requisitos    string   `json:"requisitos"`
+	TasaMaxima    *float64 `json:"tasa_maxima"`
 	Beneficio     *string  `json:"beneficio"`
 	IdAliado      int      `json:"id_aliado"`
 	Categoria     string   `json:"categoria"`
@@ -229,11 +258,9 @@ type DatosOfertaAdmin struct {
 	Destacada     bool     `json:"destacada"`
 
 	// Ficha comercial y foto (si no llegan se dejan como estaban)
-	Promesa        *string  `json:"promesa"`
-	Calificacion   *float64 `json:"calificacion"`
-	Usuarios       *int     `json:"usuarios"`
-	Compatibilidad *int     `json:"compatibilidad"`
-	UrlImagen      *string  `json:"url_imagen"`
+	Promesa        *string `json:"promesa"`
+	Compatibilidad *int    `json:"compatibilidad"`
+	UrlImagen      *string `json:"url_imagen"`
 }
 
 // Lo que manda el admin al crear o editar un aliado (banco)
@@ -245,6 +272,14 @@ type DatosAliadoAdmin struct {
 	Descripcion string `json:"descripcion"`
 	UrlLogo     string `json:"url_logo"`
 	Activo      bool   `json:"activo"`
+
+	// Contacto comercial del aliado
+	Ciudad   string   `json:"ciudad"`
+	Contacto string   `json:"contacto"`
+	Telefono string   `json:"telefono"`
+	Email    string   `json:"email"`
+	Comision *float64 `json:"comision"`
+	SitioWeb string   `json:"sitio_web"`
 }
 
 // Lo que manda el admin al crear o editar un asesor de un aliado
@@ -275,4 +310,7 @@ type FilaFichaAdmin struct {
 type DatosTextoAlianzas struct {
 	Valor string `json:"valor"`
 }
+<<<<<<< HEAD
 >>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
+=======
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee

@@ -21,7 +21,10 @@ func (c *AuthController) GetAdminUsuarios() {
 }
 
 <<<<<<< HEAD
+<<<<<<< HEAD
 =======
+=======
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 // POST /v1/admin/usuarios  body: {"nombre", "apellido", "email", "contrasena", "cedula", "telefono", "rol"}
 // "rol" puede ser "admin", "user" o el nombre de un rol (Asesor, Gerente...).
 func (c *AuthController) PostAdminUsuario() {
@@ -76,7 +79,10 @@ func (c *AuthController) PutAdminUsuario() {
 	helpers.Responder(&c.Controller, http.StatusOK, resultado)
 }
 
+<<<<<<< HEAD
 >>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
+=======
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 // PUT /v1/admin/usuarios/:id/rol  body: {"rol": "admin"}
 func (c *AuthController) PutRolUsuario() {
 	c.cambiarUsuario(services.CambiarRolUsuario)
@@ -85,10 +91,13 @@ func (c *AuthController) PutRolUsuario() {
 // PUT /v1/admin/usuarios/:id/estado  body: {"estado": "suspendido", "motivo": "..."}
 func (c *AuthController) PutEstadoUsuario() {
 <<<<<<< HEAD
+<<<<<<< HEAD
 	c.cambiarUsuario(services.CambiarEstadoUsuario)
 }
 
 =======
+=======
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 
 	id, err := helpers.LeerId(&c.Controller)
 	if err == nil {
@@ -110,7 +119,10 @@ func (c *AuthController) protegerAdministrador(idUsuario int) error {
 	return services.ProtegerAdministrador(idUsuario)
 }
 
+<<<<<<< HEAD
 >>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
+=======
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 // cambiarUsuario lee el :id y el body, y llama al service con el id del admin que lo pide.
 func (c *AuthController) cambiarUsuario(cambio func(int, int, models.DatosAdminUsuario) (map[string]interface{}, error)) {
 

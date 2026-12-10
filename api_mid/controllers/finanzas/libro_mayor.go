@@ -1,3 +1,5 @@
+// GUÍA: CONTROLLER de movimientos: GET/POST/PUT/DELETE /v1/movimientos.
+
 package finanzas
 
 import (
@@ -5,20 +7,27 @@ import (
 
 	"api_mid_financeup/helpers"
 <<<<<<< HEAD
+<<<<<<< HEAD
 =======
 	"api_mid_financeup/models"
 >>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
+=======
+	"api_mid_financeup/models"
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 	servicio "api_mid_financeup/services/finanzas"
 )
 
 // GetMovimientos atiende GET /v1/movimientos/usuario/:id
 // (pantalla Libro mayor). Acepta los filtros de leerFiltros.
 <<<<<<< HEAD
+<<<<<<< HEAD
 //
 // Crear, editar o borrar un movimiento no pasa por el MID:
 // la pagina lo hace directo en crud_finanzas (puerto 8082).
 =======
 >>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
+=======
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 func (c *FinanzasController) GetMovimientos() {
 
 	// 1. Leer el id del usuario
@@ -39,7 +48,10 @@ func (c *FinanzasController) GetMovimientos() {
 	helpers.Responder(&c.Controller, http.StatusOK, resultado)
 }
 <<<<<<< HEAD
+<<<<<<< HEAD
 =======
+=======
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 
 // PostMovimiento atiende POST /v1/movimientos.
 // Body de ejemplo: {"fecha": "2026-11-29", "concepto": "Mercado", "categoria": "Alimentacion", "tipo": "gasto", "valor": 120000, "metodoPago": "Efectivo"}
@@ -115,4 +127,7 @@ func (c *FinanzasController) DeleteMovimiento() {
 	// 3. Responder
 	helpers.Responder(&c.Controller, http.StatusOK, resultado)
 }
+<<<<<<< HEAD
 >>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
+=======
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee

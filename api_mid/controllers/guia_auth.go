@@ -26,13 +26,19 @@ package controllers
 //      el codigo nunca les llega. Usar un correo real (registrarse en el paso 1
 //      o cambiar el correo de uno en pgAdmin). Su clave es Financeup2026*
 <<<<<<< HEAD
+<<<<<<< HEAD
 =======
+=======
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 //   6. Los codigos al correo se prenden con CODIGOS_POR_CORREO=true en el .env
 //      y salen del Gmail de SMTP_USUARIO / SMTP_CLAVE (ver .env.example).
 //      Sin Gmail y en modo dev, el codigo aparece en la consola del MID.
 //      Con CODIGOS_POR_CORREO=false nadie usa codigo: el registro y el paso 2
 //      entregan la sesion directo y el paso 5 cambia la clave en un solo paso.
+<<<<<<< HEAD
 >>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
+=======
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 //
 // ----------------------------------------------------------------------------
 // A. REGISTRO (solo la primera vez)
@@ -41,16 +47,22 @@ package controllers
 // PASO 1. Registrarse (deja la sesion iniciada: entrega el token de una vez)
 //   POST /v1/registro   (sin token)
 <<<<<<< HEAD
+<<<<<<< HEAD
 //   Body (obligatorios: nombre, apellido, email, contrasena, acepta_terminos):
 =======
 //   Body (obligatorios: nombre, apellido, email, contrasena, fecha_nacimiento,
 //         acepta_terminos y version_politica):
 >>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
+=======
+//   Body (obligatorios: nombre, apellido, email, contrasena, fecha_nacimiento,
+//         acepta_terminos y version_politica):
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 //     {
 //       "nombre": "Laura",
 //       "apellido": "Gomez",
 //       "email": "laura.gomez@email.com",
 //       "contrasena": "Financeup2026",
+<<<<<<< HEAD
 <<<<<<< HEAD
 //       "acepta_terminos": true,
 =======
@@ -58,6 +70,11 @@ package controllers
 //       "acepta_terminos": true,
 //       "version_politica": "1.0",
 >>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
+=======
+//       "fecha_nacimiento": "1998-04-12",
+//       "acepta_terminos": true,
+//       "version_politica": "1.0",
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 //       "id_tipo_documento": 1,
 //       "cedula": "1098765432",
 //       "telefono": "3157778899",
@@ -66,11 +83,16 @@ package controllers
 //     }
 //   Reglas: nombre y apellido minimo 3 letras; contrasena de 8 a 72
 <<<<<<< HEAD
+<<<<<<< HEAD
 //   caracteres con una mayuscula y un numero; la cedula no se puede repetir.
 =======
 //   caracteres con una mayuscula y un numero; la cedula no se puede repetir;
 //   hay que ser mayor de 18 anos (tambien al cambiar la fecha en el perfil).
 >>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
+=======
+//   caracteres con una mayuscula y un numero; la cedula no se puede repetir;
+//   hay que ser mayor de 18 anos (tambien al cambiar la fecha en el perfil).
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 //   id_tipo_documento: 1 = CC, 2 = CE, 3 = Pasaporte, 4 = NIT.
 //   Al registrarse queda con el rol "Usuario".
 //   Respuesta 201 (igual que el paso 3 del login, con otro mensaje):
@@ -84,19 +106,40 @@ package controllers
 //       "email": "laura.gomez@email.com",
 //       "rol": "user",
 <<<<<<< HEAD
+<<<<<<< HEAD
 //       "estado": "activo"
 //     }
 =======
+=======
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 //       "estado": "activo",
 //       "debe_aceptar_politica": false
 //     }
 //   version_politica debe ser la vigente ("1.0"); si no, responde 400.
-//   CON CODIGOS_POR_CORREO=true la cuenta queda sin confirmar y no hay sesion:
+//   CON CODIGOS_POR_CORREO=true la cuenta TODAVIA NO SE CREA: los datos esperan
+//   en la tabla registro_pendiente y se envia el codigo al correo:
 //     { "mensaje": "Te enviamos un codigo a tu correo para confirmar la cuenta",
+<<<<<<< HEAD
 //       "requiere_codigo": true, "id_usuario": 7, "token_verificacion": "eyJ..." }
 //   Se confirma con el PASO 3 (mismo body); ese paso entrega la sesion.
 //   Si no confirma, en el paso 2 se le envia otra vez el codigo de confirmar.
 >>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
+=======
+//       "requiere_codigo": true, "token_verificacion": "eyJ..." }
+//   (con los codigos prendidos solo se guardan nombre, apellido, email,
+//   contrasena, fecha_nacimiento y version_politica; telefono, ciudad y
+//   direccion se llenan despues en el perfil)
+//
+// PASO 1B. Confirmar el correo (crea la cuenta y entrega la sesion, como el paso 3)
+//   POST /v1/registro/verificar   (sin token)
+//   Body: { "token_verificacion": "{{token_verificacion}}", "codigo": "123456" }
+//   Codigo mal: 401 "El codigo no es correcto" (5 intentos). Vencido: 401.
+//   Si el token vencio (30 min) o el registro ya no existe: 401 "Registrate de nuevo".
+//
+// PASO 1C. Reenviar el codigo del registro (maximo uno por minuto)
+//   POST /v1/registro/reenviar   (sin token)
+//   Body: { "token_verificacion": "{{token_verificacion}}" }
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 //
 // ----------------------------------------------------------------------------
 // B. INICIO DE SESION (cada vez que se entra)
@@ -112,11 +155,17 @@ package controllers
 //   El token_verificacion dura 10 minutos y SOLO sirve para los pasos 3 y 3b:
 //   con el no se puede entrar a ninguna otra ruta.
 <<<<<<< HEAD
+<<<<<<< HEAD
 =======
 //   TODOS LOS ROLES USAN CODIGO: el administrador tambien sigue al paso 3.
 //   Solo con CODIGOS_POR_CORREO apagado (en el .env) nadie usa codigo: la
 //   respuesta ya es la sesion con "requiere_codigo": false.
 >>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
+=======
+//   TODOS LOS ROLES USAN CODIGO: el administrador tambien sigue al paso 3.
+//   Solo con CODIGOS_POR_CORREO apagado (en el .env) nadie usa codigo: la
+//   respuesta ya es la sesion con "requiere_codigo": false.
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 //
 // PASO 3. Codigo del login (entrega el token de la sesion, dura 8 horas)
 //   POST /v1/login/verificar   (sin token)
@@ -133,10 +182,13 @@ package controllers
 //       "email": "laura.gomez@email.com",
 //       "rol": "user",
 <<<<<<< HEAD
+<<<<<<< HEAD
 //       "estado": "activo"
 //     }
 //   "rol" es "admin" si el usuario tiene el rol Administrador; si no, "user".
 =======
+=======
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 //       "estado": "activo",
 //       "debe_aceptar_politica": false
 //     }
@@ -148,7 +200,10 @@ package controllers
 //   version vigente (cuenta creada por el admin, con Google o politica nueva):
 //   la pagina le muestra la politica y llama al PASO 4b antes de dejarlo seguir.
 //   Para el admin siempre es false.
+<<<<<<< HEAD
 >>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
+=======
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 //
 // PASO 3b. Reenviar el codigo (solo si no llego; esperar 1 minuto entre codigos)
 //   POST /v1/login/reenviar   (sin token)
@@ -176,8 +231,11 @@ package controllers
 //       "cedula": "1098765432", "telefono": "3157778899", "ciudad": "Bogota",
 //       "direccion": "Calle 45 # 12-30", "fecha_nacimiento": "",
 <<<<<<< HEAD
+<<<<<<< HEAD
 //       "estado": "activo", "rol": "user" }
 =======
+=======
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 //       "estado": "activo", "rol": "user",
 //       "version_politica": "1.0",
 //       "fecha_aceptacion_terminos": "2026-11-27T15:00:00Z" }
@@ -188,7 +246,10 @@ package controllers
 //     { "acepta_terminos": true, "version_politica": "1.0" }
 //   Respuesta 200: el perfil del paso 4 con la version y la fecha de aceptacion.
 //   Errores 400: acepta_terminos en false o una version que no es la vigente.
+<<<<<<< HEAD
 >>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
+=======
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 //
 // PASO 5. Cambiar la contrasena (opcional)
 //   PUT /v1/perfil/7/contrasena   (con token)
@@ -197,11 +258,17 @@ package controllers
 //   Respuesta 200:
 //     { "mensaje": "Contrasena actualizada" }
 <<<<<<< HEAD
+<<<<<<< HEAD
 =======
 //   CON CODIGOS_POR_CORREO=true va en 2 envios del mismo PUT:
 //     1) el body de arriba -> { "mensaje": "Te enviamos un codigo...", "requiere_codigo": true }
 //     2) el mismo body con "codigo": "123456" -> { "mensaje": "Contrasena actualizada" }
 >>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
+=======
+//   CON CODIGOS_POR_CORREO=true va en 2 envios del mismo PUT:
+//     1) el body de arriba -> { "mensaje": "Te enviamos un codigo...", "requiere_codigo": true }
+//     2) el mismo body con "codigo": "123456" -> { "mensaje": "Contrasena actualizada" }
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 //
 // PASO 6. Cerrar sesion (despues el token ya no sirve: volver al paso 2)
 //   POST /v1/logout   (con token, sin body)
@@ -209,12 +276,18 @@ package controllers
 //     { "mensaje": "Sesion cerrada" }
 //
 <<<<<<< HEAD
+<<<<<<< HEAD
 =======
+=======
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 //   POST /v1/logout/todas   (con token, sin body: cierra la sesion en todos los navegadores)
 //   Respuesta 200:
 //     { "mensaje": "Se cerraron todas las sesiones" }
 //
+<<<<<<< HEAD
 >>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
+=======
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 // ----------------------------------------------------------------------------
 // D. RECUPERAR LA CONTRASENA (sin token)
 // ----------------------------------------------------------------------------
@@ -295,11 +368,16 @@ package controllers
 //        o despues de que un admin le cambio el rol o el estado)
 //   403  "No puedes ver ni cambiar datos de otro usuario"
 <<<<<<< HEAD
+<<<<<<< HEAD
 //   403  "Solo un administrador puede ver esta informacion"
 =======
 //   403  "Tu rol no tiene permiso para esta accion" (rutas /v1/admin/*)
 //   403  "Solo un Administrador puede cambiar la cuenta de otro Administrador"
 >>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
+=======
+//   403  "Tu rol no tiene permiso para esta accion" (rutas /v1/admin/*)
+//   403  "Solo un Administrador puede cambiar la cuenta de otro Administrador"
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 //   403  "Tu cuenta esta suspendida..." / "...inactiva..." (al iniciar sesion)
 //   404  "El usuario no existe"
 //   409  "Ya existe un usuario con ese correo" / "El usuario ya esta suspendido"
@@ -320,6 +398,7 @@ package controllers
 //   Duracion de la sesion (token) ...... 8 horas (helpers/token.go)
 //
 <<<<<<< HEAD
+<<<<<<< HEAD
 // Correos: salen por Gmail si existen api_mid/credentials/credentials.json y
 // api_mid/token/token.json. Sin ellos, en modo dev el codigo sale en la consola
 // del MID. Si Gmail deja de enviar (pasa cada 7 dias mientras la app de Google
@@ -329,4 +408,9 @@ package controllers
 // (ver helpers/correo.go). Los codigos se piden solo con CODIGOS_POR_CORREO=true.
 // Sin cuenta de Gmail, en modo dev el correo sale en la consola del MID.
 >>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
+=======
+// Correos: salen por el SMTP de Gmail con SMTP_USUARIO y SMTP_CLAVE del .env
+// (ver helpers/correo.go). Los codigos se piden solo con CODIGOS_POR_CORREO=true.
+// Sin cuenta de Gmail, en modo dev el correo sale en la consola del MID.
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 // ============================================================================

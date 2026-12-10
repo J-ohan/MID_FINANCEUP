@@ -1,3 +1,5 @@
+// GUÍA: CONTROLLER de inversiones: GET/POST/PUT/DELETE /v1/inversiones.
+
 package finanzas
 
 import (
@@ -5,19 +7,26 @@ import (
 
 	"api_mid_financeup/helpers"
 <<<<<<< HEAD
+<<<<<<< HEAD
 =======
 	"api_mid_financeup/models"
 >>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
+=======
+	"api_mid_financeup/models"
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 	servicio "api_mid_financeup/services/finanzas"
 )
 
 // GetInversiones atiende GET /v1/inversiones/usuario/:id (pantalla Inversiones).
+<<<<<<< HEAD
 <<<<<<< HEAD
 //
 // Crear, editar o borrar una inversion no pasa por el MID:
 // la pagina lo hace directo en crud_finanzas (puerto 8082).
 =======
 >>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
+=======
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 func (c *FinanzasController) GetInversiones() {
 
 	// 1. Leer el id del usuario
@@ -38,7 +47,10 @@ func (c *FinanzasController) GetInversiones() {
 	helpers.Responder(&c.Controller, http.StatusOK, resultado)
 }
 <<<<<<< HEAD
+<<<<<<< HEAD
 =======
+=======
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 
 // PostInversion atiende POST /v1/inversiones.
 // Body de ejemplo: {"nombre": "CDT Banco Andino", "monto": 2000000, "rendimiento": 0, "riesgo": "Bajo", "duracion": "1 año"}
@@ -114,4 +126,7 @@ func (c *FinanzasController) DeleteInversion() {
 	// 3. Responder
 	helpers.Responder(&c.Controller, http.StatusOK, resultado)
 }
+<<<<<<< HEAD
 >>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
+=======
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee

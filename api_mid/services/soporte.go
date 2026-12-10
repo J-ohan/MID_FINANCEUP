@@ -51,7 +51,10 @@ func buscarEstado(nombre string) (models.EstadoPqr, bool) {
 }
 
 <<<<<<< HEAD
+<<<<<<< HEAD
 =======
+=======
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 // PreguntasFrecuentes devuelve las preguntas activas, en el orden de la base.
 // Las usan el centro de ayuda y la linea de ayuda (no necesitan sesion).
 func PreguntasFrecuentes() ([]map[string]interface{}, error) {
@@ -77,7 +80,10 @@ func PreguntasFrecuentes() ([]map[string]interface{}, error) {
 	return lista, nil
 }
 
+<<<<<<< HEAD
 >>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
+=======
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 func RadicarPqr(datos models.DatosPqr) (map[string]interface{}, error) {
 
 	// 1. Validar
@@ -133,9 +139,12 @@ func RadicarPqr(datos models.DatosPqr) (map[string]interface{}, error) {
 			Activo:        true,
 		}
 
-		if helpers.Crear(helpers.UrlCrudSoporte+"/adjunto", adjunto, nil) == nil {
-			adjuntosGuardados++
+		if err := helpers.Crear(helpers.UrlCrudSoporte+"/adjunto", adjunto, &adjunto); err != nil {
+			pqr.Activo = false
+			_ = helpers.Actualizar(fmt.Sprintf("%s/pqr/%d", helpers.UrlCrudSoporte, pqr.Id), pqr)
+			return nil, err
 		}
+		adjuntosGuardados++
 	}
 
 	RegistrarActividad(datos.IdUsuario, "CREAR_PQR", "Se radico la PQR "+pqr.Radicado, "soporte.pqr")
@@ -170,6 +179,7 @@ func PqrUsuario(idUsuario int) ([]map[string]interface{}, error) {
 	for _, pqr := range pqrs {
 		lista = append(lista, map[string]interface{}{
 <<<<<<< HEAD
+<<<<<<< HEAD
 			"id_pqr":         pqr.Id,
 			"radicado":       pqr.Radicado,
 			"titulo":         pqr.Titulo,
@@ -181,6 +191,8 @@ func PqrUsuario(idUsuario int) ([]map[string]interface{}, error) {
 			"descripcion":    pqr.Descripcion,
 			"fecha_creacion": pqr.FechaCreacion,
 =======
+=======
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 			"id_pqr":               pqr.Id,
 			"radicado":             pqr.Radicado,
 			"titulo":               pqr.Titulo,
@@ -193,7 +205,10 @@ func PqrUsuario(idUsuario int) ([]map[string]interface{}, error) {
 			"asesor":               pqr.Asesor,
 			"fecha_creacion":       pqr.FechaCreacion,
 			"ultima_actualizacion": pqr.FechaModificacion,
+<<<<<<< HEAD
 >>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
+=======
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 		})
 	}
 
@@ -211,10 +226,14 @@ func VerPqr(radicado string, idUsuario int) (map[string]interface{}, error) {
 
 	// Si la PQR es de otro usuario se responde como si no existiera
 <<<<<<< HEAD
+<<<<<<< HEAD
 	if len(pqrs) == 0 || (idUsuario > 0 && pqrs[0].IdUsuario != idUsuario) {
 =======
 	if len(pqrs) == 0 || !pqrs[0].Activo || (idUsuario > 0 && pqrs[0].IdUsuario != idUsuario) {
 >>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
+=======
+	if len(pqrs) == 0 || !pqrs[0].Activo || (idUsuario > 0 && pqrs[0].IdUsuario != idUsuario) {
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 		return nil, helpers.NuevoError(http.StatusNotFound, "No existe una PQR con ese radicado")
 	}
 
@@ -232,10 +251,14 @@ func VerPqr(radicado string, idUsuario int) (map[string]interface{}, error) {
 	var adjuntos []models.Adjunto
 
 <<<<<<< HEAD
+<<<<<<< HEAD
 	if err := helpers.ConsultarLista(fmt.Sprintf("%s/respuesta_pqr?query=id_pqr:%d,activo:true&sortby=Id&order=asc&limit=1000", helpers.UrlCrudSoporte, pqr.Id), &respuestas); err != nil {
 =======
 	if err := helpers.ConsultarLista(fmt.Sprintf("%s/respuesta_pqr?id_pqr=%d&activo=true", helpers.UrlCrudSoporte, pqr.Id), &respuestas); err != nil {
 >>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
+=======
+	if err := helpers.ConsultarLista(fmt.Sprintf("%s/respuesta_pqr?id_pqr=%d&activo=true", helpers.UrlCrudSoporte, pqr.Id), &respuestas); err != nil {
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 		return nil, err
 	}
 
@@ -250,7 +273,7 @@ func VerPqr(radicado string, idUsuario int) (map[string]interface{}, error) {
 
 	listaAdjuntos := []map[string]interface{}{}
 	for _, adjunto := range adjuntos {
-		listaAdjuntos = append(listaAdjuntos, map[string]interface{}{"nombre": adjunto.NombreArchivo, "ruta": adjunto.RutaArchivo, "tipo": adjunto.TipoMime, "tamano": adjunto.TamanoBytes})
+		listaAdjuntos = append(listaAdjuntos, map[string]interface{}{"id": adjunto.Id, "nombre": adjunto.NombreArchivo, "ruta": fmt.Sprintf("/v1/pqr/adjunto/%d", adjunto.Id), "tipo": adjunto.TipoMime, "tamano": adjunto.TamanoBytes})
 	}
 
 	return map[string]interface{}{
@@ -281,12 +304,15 @@ func ResponderPqr(idPqr int, datos models.DatosRespuestaPqr, idUsuario int) (map
 	}
 
 <<<<<<< HEAD
+<<<<<<< HEAD
 	if datos.Autor == "" {
 		datos.Autor = "Usuario"
 	}
 
 =======
 >>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
+=======
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 	// 1. La PQR
 	var pqr models.Pqr
 	direccion := fmt.Sprintf("%s/pqr/%d", helpers.UrlCrudSoporte, idPqr)
@@ -304,7 +330,10 @@ func ResponderPqr(idPqr int, datos models.DatosRespuestaPqr, idUsuario int) (map
 		datos.Estado = ""
 		datos.Progreso = 0
 <<<<<<< HEAD
+<<<<<<< HEAD
 =======
+=======
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 	} else {
 		// Las respuestas administrativas siempre se atribuyen al asesor,
 		// y se enlazan al usuario dueño de la PQR aunque el body lo omita.
@@ -314,7 +343,10 @@ func ResponderPqr(idPqr int, datos models.DatosRespuestaPqr, idUsuario int) (map
 
 	if datos.Autor == "" {
 		datos.Autor = "Usuario"
+<<<<<<< HEAD
 >>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
+=======
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 	}
 
 	// 2. Guardar la respuesta
@@ -329,13 +361,19 @@ func ResponderPqr(idPqr int, datos models.DatosRespuestaPqr, idUsuario int) (map
 	}
 
 <<<<<<< HEAD
+<<<<<<< HEAD
 =======
+=======
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 	// Si respondio el asesor, se le avisa por correo al dueno (en segundo plano)
 	if datos.Autor != "Usuario" {
 		go AvisarRespuestaPqr(pqr, datos.Mensaje)
 	}
 
+<<<<<<< HEAD
 >>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
+=======
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 	// 3. Actualizar la PQR: estado, progreso y ultimo mensaje del asesor
 	if datos.Estado != "" {
 		if estado, existe := buscarEstado(datos.Estado); existe {
@@ -358,7 +396,10 @@ func ResponderPqr(idPqr int, datos models.DatosRespuestaPqr, idUsuario int) (map
 }
 
 <<<<<<< HEAD
+<<<<<<< HEAD
 =======
+=======
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 // EliminarPqr la quita del panel y de la lista del usuario (activo = false).
 // No se borra de la base para conservar el registro del caso.
 func EliminarPqr(idPqr int) (map[string]interface{}, error) {
@@ -383,7 +424,10 @@ func EliminarPqr(idPqr int) (map[string]interface{}, error) {
 	return map[string]interface{}{"mensaje": "PQR eliminada", "radicado": pqr.Radicado}, nil
 }
 
+<<<<<<< HEAD
 >>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
+=======
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 // PqrAdmin: todas las PQR con su estado y el nombre del usuario.
 func PqrAdmin() ([]map[string]interface{}, error) {
 
@@ -410,6 +454,7 @@ func PqrAdmin() ([]map[string]interface{}, error) {
 	for _, pqr := range pqrs {
 		lista = append(lista, map[string]interface{}{
 <<<<<<< HEAD
+<<<<<<< HEAD
 			"id_pqr":         pqr.Id,
 			"radicado":       pqr.Radicado,
 			"titulo":         pqr.Titulo,
@@ -420,6 +465,8 @@ func PqrAdmin() ([]map[string]interface{}, error) {
 			"usuario":        nombres[pqr.IdUsuario],
 			"fecha_creacion": pqr.FechaCreacion,
 =======
+=======
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 			"id_pqr":               pqr.Id,
 			"radicado":             pqr.Radicado,
 			"titulo":               pqr.Titulo,
@@ -432,7 +479,10 @@ func PqrAdmin() ([]map[string]interface{}, error) {
 			"usuario":              nombres[pqr.IdUsuario],
 			"fecha_creacion":       pqr.FechaCreacion,
 			"ultima_actualizacion": pqr.FechaModificacion,
+<<<<<<< HEAD
 >>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
+=======
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 		})
 	}
 

@@ -12,7 +12,10 @@ type EstadoPqr struct {
 }
 
 <<<<<<< HEAD
+<<<<<<< HEAD
 =======
+=======
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 type PreguntaFrecuente struct {
 	Id             int    `json:"Id"`
 	Categoria      string `json:"Categoria"`
@@ -21,7 +24,10 @@ type PreguntaFrecuente struct {
 	LecturaMinutos int    `json:"LecturaMinutos"`
 }
 
+<<<<<<< HEAD
 >>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
+=======
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 type Pqr struct {
 	Id                int       `json:"Id"`
 	IdUsuario         int       `json:"IdUsuario"`
@@ -96,7 +102,10 @@ type DatosRespuestaPqr struct {
 	Progreso  int    `json:"progreso"`
 }
 <<<<<<< HEAD
+<<<<<<< HEAD
 =======
+=======
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 
 // Registro de actividad como lo devuelve el CRUD (con fecha)
 type ActividadLeida struct {
@@ -106,4 +115,7 @@ type ActividadLeida struct {
 	Descripcion    string    `json:"Descripcion"`
 	FechaActividad time.Time `json:"FechaActividad"`
 }
+<<<<<<< HEAD
 >>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
+=======
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee

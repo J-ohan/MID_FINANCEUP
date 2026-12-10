@@ -1,3 +1,5 @@
+// GUÍA: MODELOS: forma de los datos de finanzas (qué campos llegan y se devuelven).
+
 package models
 
 import "time"
@@ -95,10 +97,15 @@ type HistorialInversion struct {
 
 // FilaExcel: una fila de la plantilla de Excel que leyo la pagina.
 <<<<<<< HEAD
+<<<<<<< HEAD
 =======
 // Tambien es el body de POST /v1/movimientos y PUT /v1/movimientos/:id,
 // porque un movimiento del formulario trae los mismos datos.
 >>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
+=======
+// Tambien es el body de POST /v1/movimientos y PUT /v1/movimientos/:id,
+// porque un movimiento del formulario trae los mismos datos.
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 type FilaExcel struct {
 	Fecha         string  `json:"fecha"` // AAAA-MM-DD
 	Concepto      string  `json:"concepto"`
@@ -131,7 +138,10 @@ type DatosAbono struct {
 }
 
 <<<<<<< HEAD
+<<<<<<< HEAD
 =======
+=======
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 // DatosMeta: lo que llega a POST /v1/metas y PUT /v1/metas/:id.
 // Usa los mismos nombres que devuelve GET /v1/metas/usuario/:id.
 type DatosMeta struct {
@@ -154,7 +164,10 @@ type DatosInversion struct {
 	Duracion    string  `json:"duracion"`    // texto: "1 año", "6 meses"...
 }
 
+<<<<<<< HEAD
 >>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
+=======
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 // FiltrosMovimientos: los filtros opcionales del libro mayor.
 // Llegan en la URL, por ejemplo: ?tipo=gasto&categoria=3&desde=2026-10-01
 type FiltrosMovimientos struct {

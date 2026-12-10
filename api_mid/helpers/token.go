@@ -1,3 +1,5 @@
+// GUÍA: HELPER: crea y lee el token de sesión (JWT).
+
 package helpers
 
 import (
@@ -31,21 +33,35 @@ const (
 	DuracionTokenVerificacion = 10 * time.Minute
 )
 
+// Token temporal del registro: guarda el id del REGISTRO PENDIENTE (no de un
+// usuario, porque todavia no existe). Solo sirve para confirmar o reenviar el
+// codigo del registro. Dura 30 minutos para que alcance a pedir otro codigo.
+const (
+	RolRegistroPendiente  = "registro_pendiente"
+	DuracionTokenRegistro = 30 * time.Minute
+)
+
 // DatosToken es lo que va guardado dentro del token.
 type DatosToken struct {
 	IdUsuario int    `json:"sub"`
 	Rol       string `json:"rol"`
 <<<<<<< HEAD
+<<<<<<< HEAD
 	Emitido   int64  `json:"iat"`
 	Expira    int64  `json:"exp"`
 	Id        string `json:"jti"` // id unico, para poder cerrar esa sesion
 =======
+=======
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 	// Permisos del panel que dan sus roles ("usuarios.ver", ...). Se leen al iniciar sesion.
 	Permisos []string `json:"permisos,omitempty"`
 	Emitido  int64    `json:"iat"`
 	Expira   int64    `json:"exp"`
 	Id       string   `json:"jti"` // id unico, para poder cerrar esa sesion
+<<<<<<< HEAD
 >>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
+=======
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 }
 
 var (
@@ -78,6 +94,7 @@ func CargarSeguridad() {
 }
 
 <<<<<<< HEAD
+<<<<<<< HEAD
 // CrearToken arma el token de la sesion (dura 8 horas).
 func CrearToken(idUsuario int, rol string) (string, error) {
 	return crearTokenCon(idUsuario, rol, DuracionToken)
@@ -86,15 +103,24 @@ func CrearToken(idUsuario int, rol string) (string, error) {
 func CrearToken(idUsuario int, rol string, permisos []string) (string, error) {
 	return crearTokenCon(idUsuario, rol, permisos, DuracionToken)
 >>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
+=======
+// CrearToken arma el token de la sesion (dura 8 horas) con el rol y los permisos del panel.
+func CrearToken(idUsuario int, rol string, permisos []string) (string, error) {
+	return crearTokenCon(idUsuario, rol, permisos, DuracionToken)
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 }
 
 // CrearTokenVerificacion arma el token temporal del paso 2 del login.
 func CrearTokenVerificacion(idUsuario int) (string, error) {
 <<<<<<< HEAD
+<<<<<<< HEAD
 	return crearTokenCon(idUsuario, RolVerificacion, DuracionTokenVerificacion)
 =======
 	return crearTokenCon(idUsuario, RolVerificacion, nil, DuracionTokenVerificacion)
 >>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
+=======
+	return crearTokenCon(idUsuario, RolVerificacion, nil, DuracionTokenVerificacion)
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 }
 
 // LeerTokenVerificacion revisa el token temporal y devuelve el id del usuario.
@@ -108,12 +134,33 @@ func LeerTokenVerificacion(token string) (int, error) {
 	return datos.IdUsuario, nil
 }
 
+// CrearTokenRegistro arma el token temporal para confirmar el correo del registro.
+func CrearTokenRegistro(idRegistroPendiente int) (string, error) {
+	return crearTokenCon(idRegistroPendiente, RolRegistroPendiente, nil, DuracionTokenRegistro)
+}
+
+// LeerTokenRegistro revisa el token temporal del registro y devuelve el id del registro pendiente.
+// Un token del login (o de una sesion) no sirve aqui: el rol debe ser el del registro.
+func LeerTokenRegistro(token string) (int, error) {
+
+	datos, err := LeerToken(token)
+	if err != nil || datos.Rol != RolRegistroPendiente {
+		return 0, NuevoError(http.StatusUnauthorized, "El registro vencio. Registrate de nuevo.")
+	}
+
+	return datos.IdUsuario, nil
+}
+
 // crearTokenCon arma y firma un token con el rol y la duracion que se pidan.
+<<<<<<< HEAD
 <<<<<<< HEAD
 func crearTokenCon(idUsuario int, rol string, duracion time.Duration) (string, error) {
 =======
 func crearTokenCon(idUsuario int, rol string, permisos []string, duracion time.Duration) (string, error) {
 >>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
+=======
+func crearTokenCon(idUsuario int, rol string, permisos []string, duracion time.Duration) (string, error) {
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 
 	CargarSeguridad()
 
@@ -126,9 +173,13 @@ func crearTokenCon(idUsuario int, rol string, permisos []string, duracion time.D
 		IdUsuario: idUsuario,
 		Rol:       rol,
 <<<<<<< HEAD
+<<<<<<< HEAD
 =======
 		Permisos:  permisos,
 >>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
+=======
+		Permisos:  permisos,
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 		Emitido:   ahora.Unix(),
 		Expira:    ahora.Add(duracion).Unix(),
 		Id:        hex.EncodeToString(idUnico),

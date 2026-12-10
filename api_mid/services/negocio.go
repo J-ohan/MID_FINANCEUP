@@ -6,9 +6,13 @@ import (
 	"net/http"
 	"strings"
 <<<<<<< HEAD
+<<<<<<< HEAD
 =======
 	"time"
 >>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
+=======
+	"time"
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 
 	"api_mid_financeup/helpers"
 	"api_mid_financeup/models"
@@ -23,6 +27,7 @@ import (
 // datosOferta es como la pagina muestra una oferta.
 func datosOferta(producto models.ProductoCrediticio, banco models.Banco, textos map[string][]string) map[string]interface{} {
 	return map[string]interface{}{
+<<<<<<< HEAD
 		"id":             producto.Id,
 		"slug":           producto.Slug,
 <<<<<<< HEAD
@@ -69,6 +74,41 @@ func datosOferta(producto models.ProductoCrediticio, banco models.Banco, textos 
 <<<<<<< HEAD
 // Ofertas: productos + su aliado + etiquetas, perfiles y requisitos.
 =======
+=======
+		"id":               producto.Id,
+		"slug":             producto.Slug,
+		"id_aliado":        banco.Id,
+		"aliado":           banco.NombreBanco,
+		"tipo":             banco.TipoAliado,
+		"logo_texto":       banco.LogoTexto,
+		"logo_fondo":       banco.LogoFondo,
+		"url_logo":         banco.UrlLogo,
+		"url_imagen":       producto.UrlImagen,
+		"categoria":        producto.NombreProducto,
+		"descripcion":      producto.Descripcion,
+		"promesa":          producto.Promesa,
+		"meta":             producto.Vigencia,
+		"familia":          producto.Familia,
+		"beneficio":        producto.Beneficio,
+		"tasa_maxima":      producto.TasaMaxima,
+		"requisitos_texto": producto.Requisitos,
+		"tasa_desde":       producto.TasaMinima,
+		"monto_minimo":     producto.MontoMinimo,
+		"monto_maximo":     producto.MontoMaximo,
+		"plazo_minimo":     producto.PlazoMinimo,
+		"plazo_maximo":     producto.PlazoMaximo,
+		"aprobacion":       producto.TiempoAprobacion,
+		"compatibilidad":   producto.Compatibilidad,
+		"destacada":        producto.Destacada,
+		"cta_primaria":     producto.CtaPrimaria,
+		"cta_secundaria":   producto.CtaSecundaria,
+		"etiquetas":        textos["etiqueta"],
+		"perfiles":         textos["perfil"],
+		"requisitos":       textos["requisito"],
+	}
+}
+
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 // bancosActivosAlianzas guarda por id solo los bancos que no estan retirados.
 func bancosActivosAlianzas(bancos []models.Banco) map[int]models.Banco {
 	porId := map[int]models.Banco{}
@@ -91,7 +131,10 @@ func aliadoActivo(idBanco int) bool {
 
 // Ofertas: productos + su aliado + etiquetas, perfiles, requisitos,
 // caracteristicas y tarifas (la pagina las muestra en la tarjeta y en el comparativo).
+<<<<<<< HEAD
 >>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
+=======
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 func Ofertas() ([]map[string]interface{}, error) {
 
 	// 1. Productos activos, bancos y detalles
@@ -112,6 +155,7 @@ func Ofertas() ([]map[string]interface{}, error) {
 	}
 
 <<<<<<< HEAD
+<<<<<<< HEAD
 	// 2. Guardar bancos por id y detalles por producto y tipo
 	bancoPorId := map[int]models.Banco{}
 	for _, banco := range bancos {
@@ -119,6 +163,8 @@ func Ofertas() ([]map[string]interface{}, error) {
 	}
 
 =======
+=======
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 	var tarifas []models.ProductoTarifa
 
 	if err := helpers.ConsultarLista(helpers.UrlCrudNegocio+"/producto_tarifa?query=activo:true&sortby=Orden&order=asc&limit=10000", &tarifas); err != nil {
@@ -128,7 +174,10 @@ func Ofertas() ([]map[string]interface{}, error) {
 	// 2. Guardar bancos activos por id; detalles y tarifas por producto
 	bancoPorId := bancosActivosAlianzas(bancos)
 
+<<<<<<< HEAD
 >>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
+=======
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 	// textos[idProducto][tipo] = lista de textos
 	textos := map[int]map[string][]string{}
 
@@ -141,7 +190,10 @@ func Ofertas() ([]map[string]interface{}, error) {
 	}
 
 <<<<<<< HEAD
+<<<<<<< HEAD
 =======
+=======
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 	tarifasPorProducto := map[int][]map[string]interface{}{}
 
 	for _, tarifa := range tarifas {
@@ -149,14 +201,20 @@ func Ofertas() ([]map[string]interface{}, error) {
 		tarifasPorProducto[idProducto] = append(tarifasPorProducto[idProducto], map[string]interface{}{"concepto": tarifa.Concepto, "valor": tarifa.Valor})
 	}
 
+<<<<<<< HEAD
 >>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
+=======
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 	// 3. Unir todo
 	ofertas := []map[string]interface{}{}
 
 	for _, producto := range productos {
 <<<<<<< HEAD
+<<<<<<< HEAD
 		ofertas = append(ofertas, datosOferta(producto, bancoPorId[producto.IdBanco.Id], textos[producto.Id]))
 =======
+=======
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 		// Si el aliado esta retirado, sus productos no se muestran
 		banco, activo := bancoPorId[producto.IdBanco.Id]
 		if !activo {
@@ -167,7 +225,10 @@ func Ofertas() ([]map[string]interface{}, error) {
 		oferta["caracteristicas"] = textos[producto.Id]["caracteristica"]
 		oferta["tarifas"] = tarifasPorProducto[producto.Id]
 		ofertas = append(ofertas, oferta)
+<<<<<<< HEAD
 >>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
+=======
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 	}
 
 	return ofertas, nil
@@ -189,9 +250,12 @@ func FichaOferta(id int) (map[string]interface{}, error) {
 	}
 
 <<<<<<< HEAD
+<<<<<<< HEAD
 	banco := models.Banco{}
 	helpers.ConsultarUno(fmt.Sprintf("%s/banco/%d", helpers.UrlCrudNegocio, producto.IdBanco.Id), &banco, "")
 =======
+=======
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 	// Si el aliado esta retirado, la oferta tampoco se muestra
 	var bancos []models.Banco
 	helpers.ConsultarLista(helpers.UrlCrudNegocio+"/banco?query=activo:true&limit=1000", &bancos)
@@ -201,7 +265,10 @@ func FichaOferta(id int) (map[string]interface{}, error) {
 	if !activo {
 		return nil, helpers.NuevoError(http.StatusNotFound, "La oferta no existe")
 	}
+<<<<<<< HEAD
 >>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
+=======
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 
 	// 2. Detalles separados por tipo
 	var detalles []models.ProductoDetalle
@@ -244,10 +311,14 @@ func FichaOferta(id int) (map[string]interface{}, error) {
 	relacionadas := []map[string]interface{}{}
 	for _, otro := range familia {
 <<<<<<< HEAD
+<<<<<<< HEAD
 		if otro.Id != producto.Id {
 =======
 		if _, activo := bancoPorId[otro.IdBanco.Id]; otro.Id != producto.Id && activo {
 >>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
+=======
+		if _, activo := bancoPorId[otro.IdBanco.Id]; otro.Id != producto.Id && activo {
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 			relacionadas = append(relacionadas, map[string]interface{}{"id": otro.Id, "categoria": otro.NombreProducto, "tasa_desde": otro.TasaMinima})
 		}
 	}
@@ -255,10 +326,13 @@ func FichaOferta(id int) (map[string]interface{}, error) {
 	// 5. Armar la ficha
 	ficha := datosOferta(producto, banco, textos)
 <<<<<<< HEAD
+<<<<<<< HEAD
 	ficha["monto_minimo"] = producto.MontoMinimo
 	ficha["plazo_minimo"] = producto.PlazoMinimo
 =======
 >>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
+=======
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 	ficha["caracteristicas"] = textos["caracteristica"]
 	ficha["documentos"] = textos["documento"]
 	ficha["tarifas"] = listaTarifas
@@ -297,10 +371,14 @@ func RadicarSolicitud(datos models.DatosSolicitudCredito) (map[string]interface{
 	}
 
 <<<<<<< HEAD
+<<<<<<< HEAD
 	if !producto.Activo {
 =======
 	if !producto.Activo || !aliadoActivo(producto.IdBanco.Id) {
 >>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
+=======
+	if !producto.Activo || !aliadoActivo(producto.IdBanco.Id) {
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 		return nil, helpers.NuevoError(http.StatusNotFound, "El producto de credito no existe")
 	}
 
@@ -309,6 +387,10 @@ func RadicarSolicitud(datos models.DatosSolicitudCredito) (map[string]interface{
 		return nil, helpers.NuevoError(http.StatusBadRequest, fmt.Sprintf("El monto debe estar entre %.0f y %.0f", producto.MontoMinimo, producto.MontoMaximo))
 	}
 
+	sinPlazo := producto.Familia == "ahorro" && producto.PlazoMinimo == 0 && producto.PlazoMaximo == 0
+	if !sinPlazo && (datos.PlazoMeses < 1 || datos.PlazoMeses > 145) {
+		return nil, helpers.NuevoError(400, "El plazo debe estar entre 1 y 145 meses")
+	}
 	if datos.PlazoMeses < producto.PlazoMinimo || datos.PlazoMeses > producto.PlazoMaximo {
 		return nil, helpers.NuevoError(http.StatusBadRequest, fmt.Sprintf("El plazo debe estar entre %d y %d meses", producto.PlazoMinimo, producto.PlazoMaximo))
 	}
@@ -349,6 +431,7 @@ func RadicarSolicitud(datos models.DatosSolicitudCredito) (map[string]interface{
 	RegistrarActividad(datos.IdUsuario, "CREAR_SOLICITUD", fmt.Sprintf("Solicitud %s de %s por %.0f", solicitud.Radicado, producto.NombreProducto, datos.Monto), "negocio.lead")
 
 <<<<<<< HEAD
+<<<<<<< HEAD
 	// 7. Cuota fija: cuota = monto * i / (1 - (1 + i)^-meses), con i = tasa anual / 12 / 100
 	cuota := datos.Monto / float64(datos.PlazoMeses)
 
@@ -367,6 +450,8 @@ func RadicarSolicitud(datos models.DatosSolicitudCredito) (map[string]interface{
 		"estado":         "En estudio",
 		"asesor":         nombreAsesor,
 =======
+=======
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 	return map[string]interface{}{
 		"fecha_generacion": solicitud.FechaGeneracion,
 		"id_solicitud":     solicitud.Id,
@@ -440,7 +525,10 @@ func CambiarEstadoSolicitud(idSolicitud int, idRevisor int, datos models.DatosEs
 		"id_solicitud": solicitud.Id,
 		"radicado":     solicitud.Radicado,
 		"estado":       estado,
+<<<<<<< HEAD
 >>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
+=======
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 	}, nil
 }
 
@@ -470,7 +558,10 @@ func SolicitudesUsuario(idUsuario int) ([]map[string]interface{}, error) {
 	return lista, nil
 }
 <<<<<<< HEAD
+<<<<<<< HEAD
 =======
+=======
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 
 // SolicitudesAdmin: todas las solicitudes de credito para el panel del
 // administrador, con el nombre del producto y de su aliado (banco).
@@ -537,4 +628,7 @@ func SolicitudesAdmin() ([]map[string]interface{}, error) {
 
 	return lista, nil
 }
+<<<<<<< HEAD
 >>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
+=======
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee

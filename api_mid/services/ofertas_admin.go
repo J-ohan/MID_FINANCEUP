@@ -30,9 +30,8 @@ func CrearOferta(datos models.DatosOfertaAdmin) (map[string]interface{}, error) 
 	}
 
 	producto := models.ProductoCrediticio{
-		Slug:     slugDisponible(banco.NombreBanco+" "+datos.Categoria, helpers.UrlCrudNegocio+"/producto_crediticio"),
-		Usuarios: 0,
-		Activo:   true,
+		Slug:   slugDisponible(banco.NombreBanco+" "+datos.Categoria, helpers.UrlCrudNegocio+"/producto_crediticio"),
+		Activo: true,
 	}
 	pasarDatos(&producto, datos)
 
@@ -83,6 +82,47 @@ func RetirarOferta(id int) (map[string]interface{}, error) {
 	return map[string]interface{}{"mensaje": "Oferta retirada", "id": id}, nil
 }
 
+// ReactivarOferta vuelve a poner una oferta retirada en la vitrina.
+func ReactivarOferta(id int) (map[string]interface{}, error) {
+
+	var producto models.ProductoCrediticio
+	if err := helpers.ConsultarUno(fmt.Sprintf("%s/producto_crediticio/%d", helpers.UrlCrudNegocio, id), &producto, "La oferta no existe"); err != nil {
+		return nil, err
+	}
+
+	if producto.Id == 0 {
+		return nil, helpers.NuevoError(http.StatusNotFound, "La oferta no existe")
+	}
+
+	if producto.Activo {
+		return nil, helpers.NuevoError(http.StatusConflict, "La oferta ya esta activa")
+	}
+
+	producto.Activo = true
+
+	if err := helpers.Actualizar(fmt.Sprintf("%s/producto_crediticio/%d", helpers.UrlCrudNegocio, id), producto); err != nil {
+		return nil, err
+	}
+
+	return map[string]interface{}{"mensaje": "Oferta reactivada", "id": id}, nil
+}
+
+// OfertasRetiradas lista las ofertas con activo = false para poder reactivarlas.
+func OfertasRetiradas() ([]map[string]interface{}, error) {
+
+	var productos []models.ProductoCrediticio
+	if err := helpers.ConsultarLista(helpers.UrlCrudNegocio+"/producto_crediticio?query=activo:false&sortby=NombreProducto&order=asc&limit=1000", &productos); err != nil {
+		return nil, err
+	}
+
+	lista := []map[string]interface{}{}
+	for _, producto := range productos {
+		lista = append(lista, map[string]interface{}{"id": producto.Id, "nombre": producto.NombreProducto, "familia": producto.Familia})
+	}
+
+	return lista, nil
+}
+
 // buscarProducto trae un producto activo o responde 404.
 func buscarProducto(id int) (models.ProductoCrediticio, error) {
 
@@ -130,6 +170,16 @@ func validarOferta(datos *models.DatosOfertaAdmin) (models.Banco, error) {
 		}
 	}
 
+	datos.Requisitos = strings.TrimSpace(datos.Requisitos)
+	if datos.Requisitos == "" {
+		return banco, helpers.NuevoError(400, "Escribe los requisitos de la oferta")
+	}
+	if datos.TasaMaxima == nil || *datos.TasaMaxima < 0 || *datos.TasaMaxima > 100 {
+		return banco, helpers.NuevoError(400, "Indica una tasa máxima entre 0 y 100")
+	}
+	if datos.TasaDesde != nil && *datos.TasaDesde > *datos.TasaMaxima {
+		return banco, helpers.NuevoError(400, "La tasa máxima no puede ser menor que la mínima")
+	}
 	if datos.TasaDesde != nil && (*datos.TasaDesde < 0 || *datos.TasaDesde > 100) {
 		return banco, helpers.NuevoError(http.StatusBadRequest, "La tasa debe estar entre 0 y 100")
 	}
@@ -138,9 +188,15 @@ func validarOferta(datos *models.DatosOfertaAdmin) (models.Banco, error) {
 		return banco, helpers.NuevoError(http.StatusBadRequest, "Los montos deben ser no negativos y el mínimo no puede superar el máximo")
 	}
 
-	// Los productos de ahorro pueden no tener plazo (0 y 0)
+	// Los productos de ahorro pueden no tener plazo (0 y 0); los créditos van de 1 a 145 meses
 	if datos.PlazoMinimo < 0 || datos.PlazoMinimo > datos.PlazoMaximo {
 		return banco, helpers.NuevoError(http.StatusBadRequest, "El plazo maximo no puede ser menor que el minimo")
+	}
+	if datos.PlazoMaximo > 145 {
+		return banco, helpers.NuevoError(http.StatusBadRequest, "El plazo maximo no puede superar 145 meses")
+	}
+	if (datos.Familia != "ahorro" || datos.PlazoMaximo != 0) && datos.PlazoMinimo < 1 {
+		return banco, helpers.NuevoError(http.StatusBadRequest, "El plazo mínimo es de 1 mes, salvo en ahorro sin plazo (0 y 0)")
 	}
 
 	if datos.CtaPrimaria == "" {
@@ -181,14 +237,6 @@ func validarFicha(datos *models.DatosOfertaAdmin) error {
 		*datos.UrlImagen = strings.TrimSpace(*datos.UrlImagen)
 	}
 
-	if datos.Calificacion != nil && (*datos.Calificacion < 0 || *datos.Calificacion > 5) {
-		return helpers.NuevoError(http.StatusBadRequest, "La calificacion debe estar entre 0 y 5")
-	}
-
-	if datos.Usuarios != nil && *datos.Usuarios < 0 {
-		return helpers.NuevoError(http.StatusBadRequest, "Los usuarios no pueden ser negativos")
-	}
-
 	if datos.Compatibilidad != nil && (*datos.Compatibilidad < 0 || *datos.Compatibilidad > 100) {
 		return helpers.NuevoError(http.StatusBadRequest, "La compatibilidad debe estar entre 0 y 100")
 	}
@@ -204,6 +252,8 @@ func pasarDatos(producto *models.ProductoCrediticio, datos models.DatosOfertaAdm
 	producto.Familia = datos.Familia
 	producto.Beneficio = datos.Beneficio
 	producto.TasaMinima = datos.TasaDesde
+	producto.TasaMaxima = datos.TasaMaxima
+	producto.Requisitos = &datos.Requisitos
 	producto.MontoMinimo = datos.MontoMinimo
 	producto.MontoMaximo = datos.MontoMaximo
 	producto.PlazoMinimo = datos.PlazoMinimo
@@ -217,12 +267,6 @@ func pasarDatos(producto *models.ProductoCrediticio, datos models.DatosOfertaAdm
 	if datos.Promesa != nil {
 		producto.Promesa = *datos.Promesa
 	}
-	if datos.Calificacion != nil {
-		producto.Calificacion = *datos.Calificacion
-	}
-	if datos.Usuarios != nil {
-		producto.Usuarios = *datos.Usuarios
-	}
 	if datos.Compatibilidad != nil {
 		producto.Compatibilidad = *datos.Compatibilidad
 	}
@@ -230,10 +274,6 @@ func pasarDatos(producto *models.ProductoCrediticio, datos models.DatosOfertaAdm
 		producto.UrlImagen = *datos.UrlImagen
 	}
 
-	// La tasa maxima no puede quedar por debajo de la minima
-	if producto.TasaMaxima != nil && producto.TasaMinima != nil && *producto.TasaMaxima < *producto.TasaMinima {
-		producto.TasaMaxima = producto.TasaMinima
-	}
 }
 
 // slugDisponible arma el texto de la URL ("Banco Andino Libre" -> "banco-andino-libre").

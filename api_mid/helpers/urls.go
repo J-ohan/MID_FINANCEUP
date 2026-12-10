@@ -1,13 +1,21 @@
+// GUÍA: HELPER: direcciones de los 5 CRUD (salen del .env).
+
 package helpers
 
 <<<<<<< HEAD
+<<<<<<< HEAD
 import "os"
 =======
+=======
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 import (
 	"os"
 	"strings"
 )
+<<<<<<< HEAD
 >>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
+=======
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 
 // ============================================================
 // Direcciones de los 5 CRUD
@@ -22,11 +30,17 @@ var (
 	UrlCrudNegocio   = "http://localhost:8084/v1"
 	UrlCrudSoporte   = "http://localhost:8085/v1"
 <<<<<<< HEAD
+<<<<<<< HEAD
 =======
 
 	// Direccion de la pagina (Angular): la usan los botones de los correos
 	UrlCliente = "http://localhost:4200"
 >>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
+=======
+
+	// Direccion de la pagina (Angular): la usan los botones de los correos
+	UrlCliente = "http://localhost:4200"
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 )
 
 // CargarUrls lee las direcciones del .env (si existen).
@@ -48,9 +62,15 @@ func CargarUrls() {
 		UrlCrudSoporte = valor
 	}
 <<<<<<< HEAD
+<<<<<<< HEAD
 =======
 	if valor := os.Getenv("URL_CLIENTE"); valor != "" {
 		UrlCliente = strings.TrimRight(valor, "/")
 	}
 >>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
+=======
+	if valor := os.Getenv("URL_CLIENTE"); valor != "" {
+		UrlCliente = strings.TrimRight(valor, "/")
+	}
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 }

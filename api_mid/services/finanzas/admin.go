@@ -1,3 +1,5 @@
+// GUÍA: SERVICE: junta las finanzas de todos los usuarios para el admin.
+
 package finanzas
 
 import (
@@ -45,6 +47,7 @@ func FinanzasAdmin() (map[string]interface{}, error) {
 	}
 
 <<<<<<< HEAD
+<<<<<<< HEAD
 	// 3. Armar las tres listas poniendo el nombre del usuario
 	listaMovimientos := []map[string]interface{}{}
 	for _, movimiento := range movimientos {
@@ -56,6 +59,8 @@ func FinanzasAdmin() (map[string]interface{}, error) {
 			"tipo":     tipoMovimiento(movimiento),
 			"valor":    movimiento.Monto,
 =======
+=======
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 	categorias, err := categoriasPorId()
 
 	if err != nil {
@@ -78,7 +83,10 @@ func FinanzasAdmin() (map[string]interface{}, error) {
 			"categoria": categoria,
 			"tipo":      tipoMovimiento(movimiento),
 			"valor":     movimiento.Monto,
+<<<<<<< HEAD
 >>>>>>> a9d43fbd5bb8caf5377ac96fafac8b389981f81e
+=======
+>>>>>>> 0375a66330345650a2de437353f5b1ee03f0e1ee
 		})
 	}
 
