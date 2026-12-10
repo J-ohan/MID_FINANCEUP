@@ -3,6 +3,7 @@ package services
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"strings"
@@ -124,6 +125,25 @@ func TestResponderQuiz(t *testing.T) {
 		if len(crud.escrituras) != 0 {
 			t.Fatalf("No debe marcar la clase: %v", crud.escrituras)
 		}
+		detalle, _ := resultado["detalle"].([]map[string]interface{})
+		if len(detalle) != 3 {
+			t.Fatalf("Detalle de %d preguntas, esperado 3", len(detalle))
+		}
+		fallos := 0
+		for _, fila := range detalle {
+			if _, hay := fila["explicacion"]; !hay {
+				t.Fatalf("Fila sin explicacion: %v", fila)
+			}
+			if fila["acerto"] == false {
+				fallos++
+				if fila["id_opcion_correcta"] == 0 || fila["id_opcion_correcta"] == fila["id_opcion_elegida"] {
+					t.Fatalf("Fila sin la correcta: %v", fila)
+				}
+			}
+		}
+		if fallos != 1 {
+			t.Fatalf("Fallos %d, esperado 1", fallos)
+		}
 	})
 
 	t.Run("opcion de otra pregunta no cuenta", func(t *testing.T) {
@@ -192,6 +212,21 @@ func TestValidarPregunta(t *testing.T) {
 				t.Fatalf("valida=%v, error=%v", caso.valida, err)
 			}
 		})
+	}
+}
+
+func TestValidarExplicacion(t *testing.T) {
+	opciones := []models.OpcionAdmin{
+		{Texto: "a", EsCorrecta: true, Activo: true},
+		{Texto: "b", Activo: true},
+	}
+	datos := models.PreguntaAdmin{Enunciado: "¿Pregunta?", Orden: 1, Opciones: opciones, Explicacion: "  porque sí  "}
+	if err := validarPregunta(&datos); err != nil || datos.Explicacion != "porque sí" {
+		t.Fatalf("Explicación corta: %q, %v", datos.Explicacion, err)
+	}
+	datos.Explicacion = strings.Repeat("x", 601)
+	if err := validarPregunta(&datos); err == nil {
+		t.Fatal("Explicación de 601 caracteres debe fallar")
 	}
 }
 
@@ -275,5 +310,136 @@ func TestEditarTexto(t *testing.T) {
 	}
 	if len(crud.escrituras) != 1 || !strings.Contains(crud.escrituras[0], `"Valor":"Aprende hoy a"`) || !strings.Contains(crud.escrituras[0], `"Clave":"educacion.banda.titulo"`) {
 		t.Fatalf("Solo debia cambiar el valor: %v", crud.escrituras)
+	}
+}
+
+// crudEducacionConNota es el quiz de 4 preguntas con la nota minima del curso indicada.
+func crudEducacionConNota(nota int) func(metodo, ruta, consulta string) string {
+	return func(metodo, ruta, consulta string) string {
+		switch {
+		case ruta == "/v1/modulo_educativo/1":
+			return fmt.Sprintf(`{"Id":1,"Activo":true,"NotaMinima":%d}`, nota)
+		case ruta == "/v1/quiz_pregunta" && metodo == "GET":
+			return `[{"Id":1},{"Id":2},{"Id":3},{"Id":4}]`
+		case ruta == "/v1/quiz_opcion" && metodo == "GET" && strings.Contains(consulta, "id_pregunta:4"):
+			return `[{"Id":41,"Texto":"si","EsCorrecta":true},{"Id":42,"Texto":"no","EsCorrecta":false}]`
+		}
+		return crudEducacionConQuiz(false)(metodo, ruta, consulta)
+	}
+}
+
+func respuestasQuiz(opciones ...int) models.RespuestasQuiz {
+	datos := models.RespuestasQuiz{IdUsuario: 7}
+	for i, opcion := range opciones {
+		datos.Respuestas = append(datos.Respuestas, struct {
+			IdPregunta int `json:"id_pregunta"`
+			IdOpcion   int `json:"id_opcion"`
+		}{i + 1, opcion})
+	}
+	return datos
+}
+
+func TestNotaMinimaPorCurso(t *testing.T) {
+	// 3 de 4 correctas = 75 %
+	casos := []struct {
+		nota     int
+		aprobado bool
+	}{{70, true}, {75, true}, {80, false}}
+	for _, caso := range casos {
+		usarCrudEducacionFalso(t, crudEducacionConNota(caso.nota))
+		resultado, err := ResponderQuiz(5, respuestasQuiz(11, 21, 31, 42))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if resultado["aprobado"] != caso.aprobado || resultado["porcentaje"] != 75 {
+			t.Fatalf("nota %d: resultado inesperado %v", caso.nota, resultado)
+		}
+	}
+	usarCrudEducacionFalso(t, crudEducacionConNota(80))
+	quiz, err := Quiz(5)
+	if err != nil || quiz["porcentaje_aprobacion"] != 80 {
+		t.Fatalf("El cuestionario debe mostrar la nota del curso: %v %v", quiz, err)
+	}
+}
+
+func TestNotaMinimaLimites(t *testing.T) {
+	usarCrudEducacionFalso(t, crudEducacionConNota(100))
+	resultado, _ := ResponderQuiz(5, respuestasQuiz(11, 21, 31, 42))
+	if resultado["aprobado"] != false {
+		t.Fatalf("Con 100 hay que acertar todo: %v", resultado)
+	}
+	resultado, _ = ResponderQuiz(5, respuestasQuiz(11, 21, 31, 41))
+	if resultado["aprobado"] != true {
+		t.Fatalf("Con 100 y todo correcto se aprueba: %v", resultado)
+	}
+	usarCrudEducacionFalso(t, crudEducacionConNota(1))
+	resultado, _ = ResponderQuiz(5, respuestasQuiz(11, 22, 32, 42))
+	if resultado["aprobado"] != true {
+		t.Fatalf("Con 1 basta un acierto: %v", resultado)
+	}
+}
+
+func TestNotaMinimaPorDefecto(t *testing.T) {
+	usarCrudEducacionFalso(t, crudEducacionConNota(0))
+	if n := notaMinimaDe(5); n != PorcentajeAprobacion {
+		t.Fatalf("Sin nota se usa %d, salio %d", PorcentajeAprobacion, n)
+	}
+	usarCrudEducacionFalso(t, func(string, string, string) string { return "" })
+	if n := notaMinimaDe(5); n != PorcentajeAprobacion {
+		t.Fatalf("Si falla la consulta se usa %d, salio %d", PorcentajeAprobacion, n)
+	}
+}
+
+func TestGuardarLeccionVideoLectura(t *testing.T) {
+	casos := []struct {
+		nombre string
+		datos  models.LeccionAdmin
+		falla  bool
+	}{
+		{"completa", models.LeccionAdmin{Titulo: "Clase", Tipo: "video_lectura", Orden: 1, UrlVideo: "https://x.co/v.mp4", Cuerpo: "# Hola"}, false},
+		{"sin video", models.LeccionAdmin{Titulo: "Clase", Tipo: "video_lectura", Orden: 1, Cuerpo: "# Hola"}, true},
+		{"sin cuerpo", models.LeccionAdmin{Titulo: "Clase", Tipo: "video_lectura", Orden: 1, UrlVideo: "https://x.co/v.mp4", Cuerpo: "  "}, true},
+	}
+	for _, caso := range casos {
+		crud := usarCrudEducacionFalso(t, crudEducacionConQuiz(false))
+		_, err := GuardarLeccionAdmin(1, 0, caso.datos)
+		if caso.falla && (codigoErrorEducacion(err) != 400 || len(crud.escrituras) != 0) {
+			t.Fatalf("%s: se esperaba rechazo 400, salio %v", caso.nombre, err)
+		}
+		if !caso.falla && (err != nil || len(crud.escrituras) != 1) {
+			t.Fatalf("%s: se esperaba guardar, salio %v", caso.nombre, err)
+		}
+	}
+}
+
+func TestValidarNotaMinimaDelCurso(t *testing.T) {
+	for _, nota := range []int{0, 101, -5} {
+		n := nota
+		if err := validarNotaMinima(&n); codigoErrorEducacion(err) != 400 {
+			t.Fatalf("La nota %d debe rechazarse: %v", nota, err)
+		}
+	}
+	for _, nota := range []int{1, 70, 100} {
+		n := nota
+		if err := validarNotaMinima(&n); err != nil {
+			t.Fatalf("La nota %d es valida: %v", nota, err)
+		}
+	}
+	if err := validarNotaMinima(nil); err != nil {
+		t.Fatal("Sin nota se acepta (queda la actual o 70)")
+	}
+	curso := models.ModuloEducativo{}
+	pasarDatosCurso(&curso, models.DatosCursoAdmin{})
+	if curso.NotaMinima != 70 {
+		t.Fatalf("Un curso nuevo queda en 70: %d", curso.NotaMinima)
+	}
+	n := 85
+	pasarDatosCurso(&curso, models.DatosCursoAdmin{NotaMinima: &n})
+	if curso.NotaMinima != 85 {
+		t.Fatalf("Se esperaba 85: %d", curso.NotaMinima)
+	}
+	pasarDatosCurso(&curso, models.DatosCursoAdmin{})
+	if curso.NotaMinima != 85 {
+		t.Fatalf("Sin nota se conserva la actual: %d", curso.NotaMinima)
 	}
 }

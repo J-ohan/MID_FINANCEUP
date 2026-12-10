@@ -29,6 +29,17 @@ type Usuario struct {
 	FechaModificacion       time.Time `json:"FechaModificacion"`
 }
 
+// VersionPolitica: tabla auth.version_politica (una fila por version publicada
+// de la politica de datos; solo una tiene Vigente = true).
+type VersionPolitica struct {
+	Id            int       `json:"Id"`
+	Version       string    `json:"Version"`
+	FechaVigencia time.Time `json:"FechaVigencia"`
+	Resumen       string    `json:"Resumen"`
+	Vigente       bool      `json:"Vigente"`
+	Activo        bool      `json:"Activo"`
+}
+
 type Credencial struct {
 	Id                 int       `json:"Id"`
 	IdUsuario          *Ref      `json:"IdUsuario"`
@@ -66,6 +77,12 @@ type RegistroPendiente struct {
 	Email             string    `json:"Email"`
 	Nombre            string    `json:"Nombre"`
 	Apellido          string    `json:"Apellido"`
+<<<<<<< HEAD
+=======
+	Telefono          string    `json:"Telefono"`
+	Ciudad            string    `json:"Ciudad"`
+	Direccion         string    `json:"Direccion"`
+>>>>>>> f9ac36d0e99fa81e060ccdf1bef5c72dd704ce02
 	FechaNacimiento   time.Time `json:"FechaNacimiento"`
 	VersionPolitica   string    `json:"VersionPolitica"`
 	ContrasenaHash    string    `json:"ContrasenaHash"` // la clave ya cifrada

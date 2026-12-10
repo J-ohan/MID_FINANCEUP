@@ -3,6 +3,8 @@ package services
 import (
 	"fmt"
 	"net/http"
+	"net/url"
+	"regexp"
 	"strings"
 	"unicode/utf8"
 
@@ -86,6 +88,43 @@ func RetirarCurso(id int) (map[string]interface{}, error) {
 	return map[string]interface{}{"mensaje": "Curso retirado", "id": id}, nil
 }
 
+// ReactivarCurso vuelve a poner un curso retirado en el catalogo.
+func ReactivarCurso(id int) (map[string]interface{}, error) {
+
+	curso, err := buscarCurso(id)
+	if err != nil {
+		return nil, err
+	}
+
+	if curso.Activo {
+		return nil, helpers.NuevoError(http.StatusConflict, "El curso ya esta activo")
+	}
+
+	curso.Activo = true
+
+	if err := helpers.Actualizar(fmt.Sprintf("%s/modulo_educativo/%d", helpers.UrlCrudEducacion, id), curso); err != nil {
+		return nil, err
+	}
+
+	return map[string]interface{}{"mensaje": "Curso reactivado", "id": id}, nil
+}
+
+// CursosRetirados lista los cursos con activo = false para poder reactivarlos.
+func CursosRetirados() ([]map[string]interface{}, error) {
+
+	var cursos []models.ModuloEducativo
+	if err := helpers.ConsultarListaEducacion(helpers.UrlCrudEducacion+"/modulo_educativo?query=activo:false&sortby=Titulo&order=asc&limit=-1", &cursos); err != nil {
+		return nil, err
+	}
+
+	lista := []map[string]interface{}{}
+	for _, curso := range cursos {
+		lista = append(lista, map[string]interface{}{"id": curso.Id, "titulo": curso.Titulo, "categoria": curso.Categoria, "formato": curso.Formato})
+	}
+
+	return lista, nil
+}
+
 // buscarCursoActivo trae el curso o responde 404 si no existe o ya se retiro.
 func buscarCursoActivo(id int) (models.ModuloEducativo, error) {
 
@@ -101,9 +140,38 @@ func buscarCursoActivo(id int) (models.ModuloEducativo, error) {
 	return curso, nil
 }
 
-// validarCurso limpia los textos, revisa los valores fijos y que la escuela exista.
-func validarCurso(datos *models.DatosCursoAdmin) error {
+var portadaLocal = regexp.MustCompile(`^/?assets/([\w-]+/)*[\w.-]+\.(?i:webp|png|jpe?g|svg|gif|avif)$`)
 
+// validarCurso limpia los textos, revisa los valores fijos y que la escuela exista.
+// validarNotaMinima acepta un entero de 1 a 100; nil deja la nota actual.
+func validarNotaMinima(nota *int) error {
+	if nota != nil && (*nota < 1 || *nota > 100) {
+		return helpers.NuevoError(400, "La nota mínima debe estar entre 1 y 100")
+	}
+	return nil
+}
+
+func validarCurso(datos *models.DatosCursoAdmin) error {
+	if err := validarNotaMinima(datos.NotaMinima); err != nil {
+		return err
+	}
+
+	datos.Contenido = strings.TrimSpace(datos.Contenido)
+	if datos.Contenido == "" {
+		return helpers.NuevoError(400, "Escribe el contenido del curso")
+	}
+	if datos.UrlThumbnail != nil {
+		ruta := strings.TrimSpace(*datos.UrlThumbnail)
+		if utf8.RuneCountInString(ruta) > 500 {
+			return helpers.NuevoError(400, "La portada puede tener hasta 500 caracteres")
+		}
+		if ruta != "" && !portadaLocal.MatchString(ruta) {
+			u, err := url.ParseRequestURI(ruta)
+			if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Hostname() == "" || strings.ContainsAny(ruta, " \t\r\n\\") {
+				return helpers.NuevoError(400, "Usa una imagen de assets/ o un enlace http:// o https:// para la portada")
+			}
+		}
+	}
 	datos.Titulo = strings.TrimSpace(datos.Titulo)
 	datos.Descripcion = strings.TrimSpace(datos.Descripcion)
 	datos.Duracion = strings.TrimSpace(datos.Duracion)
@@ -127,12 +195,6 @@ func validarCurso(datos *models.DatosCursoAdmin) error {
 		return helpers.NuevoError(http.StatusBadRequest, "La categoria debe ser fundamentos, credito, ahorro, deuda o fraude")
 	}
 
-	if datos.Calificacion != nil && (*datos.Calificacion < 0 || *datos.Calificacion > 5) {
-		return helpers.NuevoError(400, "La calificación debe estar entre 0 y 5")
-	}
-	if datos.Estudiantes != nil && *datos.Estudiantes < 0 {
-		return helpers.NuevoError(400, "La cantidad de estudiantes debe ser positiva o cero")
-	}
 	if datos.IdInstructor != nil && *datos.IdInstructor != 0 {
 		var instructor models.Instructor
 		if err := helpers.ConsultarUno(fmt.Sprintf("%s/instructor/%d", helpers.UrlCrudEducacion, *datos.IdInstructor), &instructor, "Instructor no encontrado"); err != nil {
@@ -169,18 +231,18 @@ func pasarDatosCurso(curso *models.ModuloEducativo, datos models.DatosCursoAdmin
 	if datos.OtorgaCertificado != nil {
 		curso.OtorgaCertificado = *datos.OtorgaCertificado
 	}
-	if datos.Estudiantes != nil {
-		curso.Estudiantes = *datos.Estudiantes
-	}
-	if datos.Calificacion != nil {
-		curso.Calificacion = *datos.Calificacion
-	}
+	curso.Contenido = &datos.Contenido
 	curso.Titulo = datos.Titulo
 	curso.Descripcion = datos.Descripcion
 	curso.Categoria = datos.Categoria
 	curso.Nivel = datos.Nivel
 	curso.Formato = datos.Formato
 	curso.Duracion = datos.Duracion
+	if datos.NotaMinima != nil {
+		curso.NotaMinima = *datos.NotaMinima
+	} else if curso.NotaMinima == 0 {
+		curso.NotaMinima = PorcentajeAprobacion
+	}
 }
 
 func InstructoresActivos() ([]models.Instructor, error) {
@@ -246,8 +308,8 @@ func GuardarLeccionAdmin(idCurso, id int, datos models.LeccionAdmin) (map[string
 	if leccion.Titulo == "" || utf8.RuneCountInString(leccion.Titulo) > 200 {
 		return nil, helpers.NuevoError(400, "Escribe un título de hasta 200 caracteres")
 	}
-	if datos.Tipo != "video" && datos.Tipo != "lectura" && datos.Tipo != "quiz" {
-		return nil, helpers.NuevoError(400, "El tipo debe ser video, lectura o quiz")
+	if datos.Tipo != "video" && datos.Tipo != "lectura" && datos.Tipo != "video_lectura" && datos.Tipo != "quiz" {
+		return nil, helpers.NuevoError(400, "El tipo debe ser video, lectura, video_lectura o quiz")
 	}
 	if datos.Minutos < 0 || datos.Orden < 1 {
 		return nil, helpers.NuevoError(400, "Los minutos deben ser cero o más y el orden empieza en uno")
@@ -256,6 +318,12 @@ func GuardarLeccionAdmin(idCurso, id int, datos models.LeccionAdmin) (map[string
 	leccion.Tipo = datos.Tipo
 	leccion.Descripcion = datos.Resumen
 	leccion.UrlVideo = strings.TrimSpace(datos.UrlVideo)
+	if (leccion.Tipo == "video" || leccion.Tipo == "video_lectura") && leccion.UrlVideo == "" {
+		return nil, helpers.NuevoError(400, "Indica la URL del video de la lección")
+	}
+	if leccion.Tipo == "video_lectura" && strings.TrimSpace(datos.Cuerpo) == "" {
+		return nil, helpers.NuevoError(400, "Escribe el artículo de la lección")
+	}
 	leccion.NumeroLeccion = datos.Orden
 	leccion.DuracionMinutos = datos.Minutos
 	leccion.Activo = datos.Activo
