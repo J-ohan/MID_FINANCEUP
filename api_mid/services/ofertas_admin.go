@@ -129,6 +129,16 @@ func validarOferta(datos *models.DatosOfertaAdmin) (models.Banco, error) {
 		}
 	}
 
+	datos.Requisitos = strings.TrimSpace(datos.Requisitos)
+	if datos.Requisitos == "" {
+		return banco, helpers.NuevoError(400, "Escribe los requisitos de la oferta")
+	}
+	if datos.TasaMaxima == nil || *datos.TasaMaxima < 0 || *datos.TasaMaxima > 100 {
+		return banco, helpers.NuevoError(400, "Indica una tasa máxima entre 0 y 100")
+	}
+	if datos.TasaDesde != nil && *datos.TasaDesde > *datos.TasaMaxima {
+		return banco, helpers.NuevoError(400, "La tasa máxima no puede ser menor que la mínima")
+	}
 	if datos.TasaDesde != nil && (*datos.TasaDesde < 0 || *datos.TasaDesde > 100) {
 		return banco, helpers.NuevoError(http.StatusBadRequest, "La tasa debe estar entre 0 y 100")
 	}
@@ -144,8 +154,8 @@ func validarOferta(datos *models.DatosOfertaAdmin) (models.Banco, error) {
 	if datos.PlazoMaximo > 145 {
 		return banco, helpers.NuevoError(http.StatusBadRequest, "El plazo maximo no puede superar 145 meses")
 	}
-	if datos.PlazoMaximo > 0 && datos.PlazoMinimo < 1 {
-		return banco, helpers.NuevoError(http.StatusBadRequest, "Si la oferta tiene plazo, el minimo debe ser de al menos 1 mes")
+	if (datos.Familia != "ahorro" || datos.PlazoMaximo != 0) && datos.PlazoMinimo < 1 {
+		return banco, helpers.NuevoError(http.StatusBadRequest, "El plazo mínimo es de 1 mes, salvo en ahorro sin plazo (0 y 0)")
 	}
 
 	if datos.CtaPrimaria == "" {
@@ -201,6 +211,8 @@ func pasarDatos(producto *models.ProductoCrediticio, datos models.DatosOfertaAdm
 	producto.Familia = datos.Familia
 	producto.Beneficio = datos.Beneficio
 	producto.TasaMinima = datos.TasaDesde
+	producto.TasaMaxima = datos.TasaMaxima
+	producto.Requisitos = &datos.Requisitos
 	producto.MontoMinimo = datos.MontoMinimo
 	producto.MontoMaximo = datos.MontoMaximo
 	producto.PlazoMinimo = datos.PlazoMinimo
@@ -221,10 +233,6 @@ func pasarDatos(producto *models.ProductoCrediticio, datos models.DatosOfertaAdm
 		producto.UrlImagen = *datos.UrlImagen
 	}
 
-	// La tasa maxima no puede quedar por debajo de la minima
-	if producto.TasaMaxima != nil && producto.TasaMinima != nil && *producto.TasaMaxima < *producto.TasaMinima {
-		producto.TasaMaxima = producto.TasaMinima
-	}
 }
 
 // slugDisponible arma el texto de la URL ("Banco Andino Libre" -> "banco-andino-libre").

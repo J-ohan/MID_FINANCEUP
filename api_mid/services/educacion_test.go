@@ -94,3 +94,38 @@ func TestErroresAlGuardarElAvance(t *testing.T) {
 		t.Error("Se confirmó el reinicio pese al fallo de la marca")
 	}
 }
+
+func TestResumenLeccionesDelCatalogo(t *testing.T) {
+	usarCrudEducacionFalso(t, func(metodo, ruta, consulta string) string {
+		switch ruta {
+		case "/v1/escuela":
+			return `[{"Id":1}]`
+		case "/v1/instructor":
+			return `[]`
+		case "/v1/modulo_educativo":
+			return `[{"Id":2,"IdEscuela":{"Id":1},"ResumenLecciones":"Anterior"},{"Id":3,"IdEscuela":{"Id":1}}]`
+		case "/v1/leccion":
+			if !strings.Contains(consulta, "activo:true") {
+				t.Fatal("Se deben contar solo las lecciones activas")
+			}
+			return `[{"IdModulo":{"Id":2}}]`
+		}
+		return ""
+	})
+	catalogo, err := Catalogo()
+	if err != nil {
+		t.Fatal(err)
+	}
+	cursos := catalogo[0]["cursos"].([]map[string]interface{})
+	if cursos[0]["resumen_lecciones"] != "1 lección" || cursos[1]["resumen_lecciones"] != "0 lecciones" {
+		t.Fatal(cursos)
+	}
+}
+
+func TestLeccionDeVideoRequiereURL(t *testing.T) {
+	crud := usarCrudEducacionFalso(t, crudEducacionConQuiz(false))
+	_, err := GuardarLeccionAdmin(1, 0, models.LeccionAdmin{Titulo: "Primera clase", Tipo: "video", Orden: 1, UrlVideo: "  "})
+	if codigoErrorEducacion(err) != 400 || len(crud.escrituras) != 0 {
+		t.Fatalf("Se esperaba rechazar el video antes de guardar: %v", err)
+	}
+}

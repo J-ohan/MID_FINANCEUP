@@ -20,34 +20,36 @@ import (
 // datosOferta es como la pagina muestra una oferta.
 func datosOferta(producto models.ProductoCrediticio, banco models.Banco, textos map[string][]string) map[string]interface{} {
 	return map[string]interface{}{
-		"id":             producto.Id,
-		"slug":           producto.Slug,
-		"id_aliado":      banco.Id,
-		"aliado":         banco.NombreBanco,
-		"tipo":           banco.TipoAliado,
-		"logo_texto":     banco.LogoTexto,
-		"logo_fondo":     banco.LogoFondo,
-		"url_logo":       banco.UrlLogo,
-		"url_imagen":     producto.UrlImagen,
-		"categoria":      producto.NombreProducto,
-		"descripcion":    producto.Descripcion,
-		"promesa":        producto.Promesa,
-		"meta":           producto.Vigencia,
-		"familia":        producto.Familia,
-		"beneficio":      producto.Beneficio,
-		"tasa_desde":     producto.TasaMinima,
-		"monto_minimo":   producto.MontoMinimo,
-		"monto_maximo":   producto.MontoMaximo,
-		"plazo_minimo":   producto.PlazoMinimo,
-		"plazo_maximo":   producto.PlazoMaximo,
-		"aprobacion":     producto.TiempoAprobacion,
-		"compatibilidad": producto.Compatibilidad,
-		"destacada":      producto.Destacada,
-		"cta_primaria":   producto.CtaPrimaria,
-		"cta_secundaria": producto.CtaSecundaria,
-		"etiquetas":      textos["etiqueta"],
-		"perfiles":       textos["perfil"],
-		"requisitos":     textos["requisito"],
+		"id":               producto.Id,
+		"slug":             producto.Slug,
+		"id_aliado":        banco.Id,
+		"aliado":           banco.NombreBanco,
+		"tipo":             banco.TipoAliado,
+		"logo_texto":       banco.LogoTexto,
+		"logo_fondo":       banco.LogoFondo,
+		"url_logo":         banco.UrlLogo,
+		"url_imagen":       producto.UrlImagen,
+		"categoria":        producto.NombreProducto,
+		"descripcion":      producto.Descripcion,
+		"promesa":          producto.Promesa,
+		"meta":             producto.Vigencia,
+		"familia":          producto.Familia,
+		"beneficio":        producto.Beneficio,
+		"tasa_maxima":      producto.TasaMaxima,
+		"requisitos_texto": producto.Requisitos,
+		"tasa_desde":       producto.TasaMinima,
+		"monto_minimo":     producto.MontoMinimo,
+		"monto_maximo":     producto.MontoMaximo,
+		"plazo_minimo":     producto.PlazoMinimo,
+		"plazo_maximo":     producto.PlazoMaximo,
+		"aprobacion":       producto.TiempoAprobacion,
+		"compatibilidad":   producto.Compatibilidad,
+		"destacada":        producto.Destacada,
+		"cta_primaria":     producto.CtaPrimaria,
+		"cta_secundaria":   producto.CtaSecundaria,
+		"etiquetas":        textos["etiqueta"],
+		"perfiles":         textos["perfil"],
+		"requisitos":       textos["requisito"],
 	}
 }
 
@@ -256,6 +258,10 @@ func RadicarSolicitud(datos models.DatosSolicitudCredito) (map[string]interface{
 		return nil, helpers.NuevoError(http.StatusBadRequest, fmt.Sprintf("El monto debe estar entre %.0f y %.0f", producto.MontoMinimo, producto.MontoMaximo))
 	}
 
+	sinPlazo := producto.Familia == "ahorro" && producto.PlazoMinimo == 0 && producto.PlazoMaximo == 0
+	if !sinPlazo && (datos.PlazoMeses < 1 || datos.PlazoMeses > 145) {
+		return nil, helpers.NuevoError(400, "El plazo debe estar entre 1 y 145 meses")
+	}
 	if datos.PlazoMeses < producto.PlazoMinimo || datos.PlazoMeses > producto.PlazoMaximo {
 		return nil, helpers.NuevoError(http.StatusBadRequest, fmt.Sprintf("El plazo debe estar entre %d y %d meses", producto.PlazoMinimo, producto.PlazoMaximo))
 	}

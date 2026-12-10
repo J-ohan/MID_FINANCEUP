@@ -86,7 +86,11 @@ func guardar(tabla string, id int, registro interface{}) error {
 }
 
 // datosCurso es como la pagina muestra un curso en el catalogo.
-func datosCurso(curso models.ModuloEducativo) map[string]interface{} {
+func datosCurso(curso models.ModuloEducativo, cantidad int) map[string]interface{} {
+	resumen := fmt.Sprintf("%d lecciones", cantidad)
+	if cantidad == 1 {
+		resumen = "1 lección"
+	}
 	return map[string]interface{}{
 		"id":                curso.Id,
 		"slug":              curso.Slug,
@@ -96,7 +100,8 @@ func datosCurso(curso models.ModuloEducativo) map[string]interface{} {
 		"nivel":             curso.Nivel,
 		"formato":           curso.Formato,
 		"duracion":          curso.Duracion,
-		"resumen_lecciones": curso.ResumenLecciones,
+		"resumen_lecciones": resumen,
+		"contenido":         curso.Contenido,
 		"certificado":       curso.OtorgaCertificado,
 		"descripcion":       curso.Descripcion,
 	}
@@ -126,6 +131,16 @@ func Catalogo() ([]map[string]interface{}, error) {
 		return nil, err
 	}
 
+	var lecciones []models.Leccion
+	if err := helpers.ConsultarListaEducacion(helpers.UrlCrudEducacion+"/leccion?query=activo:true&limit=-1", &lecciones); err != nil {
+		return nil, err
+	}
+	cantidades := map[int]int{}
+	for _, leccion := range lecciones {
+		if leccion.IdModulo != nil {
+			cantidades[leccion.IdModulo.Id]++
+		}
+	}
 	instructorPorId := map[int]string{}
 	for _, instructor := range instructores {
 		instructorPorId[instructor.Id] = instructor.Nombre
@@ -140,7 +155,7 @@ func Catalogo() ([]map[string]interface{}, error) {
 			continue
 		}
 
-		datos := datosCurso(curso)
+		datos := datosCurso(curso, cantidades[curso.Id])
 		datos["instructor"] = ""
 		if curso.IdInstructor != nil {
 			datos["id_instructor"] = curso.IdInstructor.Id
@@ -239,7 +254,7 @@ func DetalleCurso(id int, idUsuario int) (map[string]interface{}, error) {
 	_, progreso := avanceActivo(lecciones, completadas)
 
 	// 5. Armar el curso completo
-	datos := datosCurso(curso)
+	datos := datosCurso(curso, len(lecciones))
 	datos["actualizado"] = curso.FechaModificacion.Format("2006-01-02")
 	datos["instructor"] = map[string]interface{}{"nombre": instructor.Nombre, "cargo": instructor.Cargo, "iniciales": instructor.Iniciales}
 	datos["aprenderas"] = aprenderas

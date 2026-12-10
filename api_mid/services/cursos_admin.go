@@ -3,6 +3,8 @@ package services
 import (
 	"fmt"
 	"net/http"
+	"net/url"
+	"regexp"
 	"strings"
 	"unicode/utf8"
 
@@ -101,9 +103,27 @@ func buscarCursoActivo(id int) (models.ModuloEducativo, error) {
 	return curso, nil
 }
 
+var portadaLocal = regexp.MustCompile(`^/?assets/([\w-]+/)*[\w.-]+\.(?i:webp|png|jpe?g|svg|gif|avif)$`)
+
 // validarCurso limpia los textos, revisa los valores fijos y que la escuela exista.
 func validarCurso(datos *models.DatosCursoAdmin) error {
 
+	datos.Contenido = strings.TrimSpace(datos.Contenido)
+	if datos.Contenido == "" {
+		return helpers.NuevoError(400, "Escribe el contenido del curso")
+	}
+	if datos.UrlThumbnail != nil {
+		ruta := strings.TrimSpace(*datos.UrlThumbnail)
+		if utf8.RuneCountInString(ruta) > 500 {
+			return helpers.NuevoError(400, "La portada puede tener hasta 500 caracteres")
+		}
+		if ruta != "" && !portadaLocal.MatchString(ruta) {
+			u, err := url.ParseRequestURI(ruta)
+			if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Hostname() == "" || strings.ContainsAny(ruta, " \t\r\n\\") {
+				return helpers.NuevoError(400, "Usa una imagen de assets/ o un enlace http:// o https:// para la portada")
+			}
+		}
+	}
 	datos.Titulo = strings.TrimSpace(datos.Titulo)
 	datos.Descripcion = strings.TrimSpace(datos.Descripcion)
 	datos.Duracion = strings.TrimSpace(datos.Duracion)
@@ -163,6 +183,7 @@ func pasarDatosCurso(curso *models.ModuloEducativo, datos models.DatosCursoAdmin
 	if datos.OtorgaCertificado != nil {
 		curso.OtorgaCertificado = *datos.OtorgaCertificado
 	}
+	curso.Contenido = &datos.Contenido
 	curso.Titulo = datos.Titulo
 	curso.Descripcion = datos.Descripcion
 	curso.Categoria = datos.Categoria
@@ -244,6 +265,9 @@ func GuardarLeccionAdmin(idCurso, id int, datos models.LeccionAdmin) (map[string
 	leccion.Tipo = datos.Tipo
 	leccion.Descripcion = datos.Resumen
 	leccion.UrlVideo = strings.TrimSpace(datos.UrlVideo)
+	if leccion.Tipo == "video" && leccion.UrlVideo == "" {
+		return nil, helpers.NuevoError(400, "Indica la URL del video de la lección")
+	}
 	leccion.NumeroLeccion = datos.Orden
 	leccion.DuracionMinutos = datos.Minutos
 	leccion.Activo = datos.Activo

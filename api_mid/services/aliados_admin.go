@@ -3,6 +3,8 @@ package services
 import (
 	"fmt"
 	"net/http"
+	"net/mail"
+	"net/url"
 	"strings"
 	"unicode/utf8"
 
@@ -190,6 +192,12 @@ func datosAliado(banco models.Banco) map[string]interface{} {
 		"descripcion": banco.Descripcion,
 		"url_logo":    banco.UrlLogo,
 		"activo":      banco.Activo,
+		"ciudad":      banco.Ciudad,
+		"contacto":    banco.Contacto,
+		"telefono":    banco.Telefono,
+		"email":       banco.Email,
+		"comision":    banco.ComisionPorcentaje,
+		"sitio_web":   banco.SitioWeb,
 	}
 }
 
@@ -232,6 +240,11 @@ func validarAliado(datos *models.DatosAliadoAdmin, id int) error {
 	datos.Color = strings.TrimSpace(datos.Color)
 	datos.Descripcion = strings.TrimSpace(datos.Descripcion)
 	datos.UrlLogo = strings.TrimSpace(datos.UrlLogo)
+	datos.Ciudad = strings.TrimSpace(datos.Ciudad)
+	datos.Contacto = strings.TrimSpace(datos.Contacto)
+	datos.Telefono = strings.TrimSpace(datos.Telefono)
+	datos.Email = strings.ToLower(strings.TrimSpace(datos.Email))
+	datos.SitioWeb = strings.TrimSpace(datos.SitioWeb)
 
 	largo := utf8.RuneCountInString(datos.Nombre)
 	if largo < 2 || largo > 100 {
@@ -252,6 +265,30 @@ func validarAliado(datos *models.DatosAliadoAdmin, id int) error {
 
 	if utf8.RuneCountInString(datos.Color) > 200 || utf8.RuneCountInString(datos.UrlLogo) > 500 {
 		return helpers.NuevoError(http.StatusBadRequest, "El color o la URL del logo son muy largos")
+	}
+
+	if datos.Ciudad == "" || datos.Contacto == "" || datos.Telefono == "" || datos.Email == "" || datos.SitioWeb == "" {
+		return helpers.NuevoError(400, "Completa la ciudad, el contacto, el teléfono, el correo y el sitio web del aliado")
+	}
+	if utf8.RuneCountInString(datos.Ciudad) > 100 || utf8.RuneCountInString(datos.Contacto) > 100 {
+		return helpers.NuevoError(http.StatusBadRequest, "La ciudad y el contacto pueden tener maximo 100 letras")
+	}
+
+	if utf8.RuneCountInString(datos.Telefono) > 20 {
+		return helpers.NuevoError(http.StatusBadRequest, "El telefono puede tener maximo 20 caracteres")
+	}
+
+	if correo, err := mail.ParseAddress(datos.Email); err != nil || correo.Address != datos.Email || utf8.RuneCountInString(datos.Email) > 150 {
+		return helpers.NuevoError(http.StatusBadRequest, "El correo del aliado no es valido")
+	}
+
+	if datos.Comision == nil || *datos.Comision < 0 || *datos.Comision > 100 {
+		return helpers.NuevoError(http.StatusBadRequest, "La comision debe estar entre 0 y 100")
+	}
+
+	sitio, err := url.Parse(datos.SitioWeb)
+	if err != nil || (sitio.Scheme != "http" && sitio.Scheme != "https") || sitio.Hostname() == "" || utf8.RuneCountInString(datos.SitioWeb) > 300 {
+		return helpers.NuevoError(http.StatusBadRequest, "El sitio web debe empezar por http:// o https://")
 	}
 
 	// El nombre es unico en la tabla
@@ -303,6 +340,12 @@ func pasarDatosAliado(banco *models.Banco, datos models.DatosAliadoAdmin) {
 	banco.LogoFondo = datos.Color
 	banco.Descripcion = datos.Descripcion
 	banco.UrlLogo = datos.UrlLogo
+	banco.Ciudad = &datos.Ciudad
+	banco.Contacto = &datos.Contacto
+	banco.Telefono = &datos.Telefono
+	banco.Email = &datos.Email
+	banco.ComisionPorcentaje = datos.Comision
+	banco.SitioWeb = &datos.SitioWeb
 }
 
 // pasarDatosAsesor copia lo que llena el admin en el asesor.

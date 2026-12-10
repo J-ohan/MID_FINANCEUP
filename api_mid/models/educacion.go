@@ -39,13 +39,14 @@ type ModuloEducativo struct {
 	Estudiantes       int       `json:"Estudiantes"`
 	Calificacion      float64   `json:"Calificacion"`
 	UrlThumbnail      string    `json:"UrlThumbnail"`
-	Contenido         string    `json:"Contenido"`
+	Contenido         *string   `json:"Contenido"`
 	Activo            bool      `json:"Activo"`
 	FechaModificacion time.Time `json:"FechaModificacion"`
 }
 
 // DatosCursoAdmin es lo que manda el admin al crear o editar un curso.
 type DatosCursoAdmin struct {
+	Contenido         string  `json:"contenido"`
 	IdInstructor      *int    `json:"id_instructor"`
 	UrlThumbnail      *string `json:"url_thumbnail"`
 	OtorgaCertificado *bool   `json:"otorga_certificado"`

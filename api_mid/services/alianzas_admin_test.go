@@ -82,7 +82,8 @@ func TestAliadoRetiradoSaleDeLaVitrina(t *testing.T) {
 		t.Error("La ficha de un aliado retirado sigue disponible")
 	}
 
-	datos := models.DatosOfertaAdmin{IdAliado: 2, Categoria: "Libre inversion", Familia: "creditos", MontoMaximo: 10}
+	tasa := 0.0
+	datos := models.DatosOfertaAdmin{PlazoMinimo: 1, PlazoMaximo: 12, Requisitos: "Documento", TasaMaxima: &tasa, IdAliado: 2, Categoria: "Libre inversion", Familia: "creditos", MontoMaximo: 10}
 	if _, err := validarOferta(&datos); err == nil {
 		t.Error("Se pudo publicar una oferta en un aliado retirado")
 	}
@@ -118,12 +119,15 @@ func TestEditarAliadoConservaSusDatos(t *testing.T) {
 		"PUT /v1/banco/1": `"OK"`,
 	})
 
-	repetido := models.DatosAliadoAdmin{Nombre: "fintech luz", Tipo: "fintech"}
+	comision := 0.0
+	datos := models.DatosAliadoAdmin{Nombre: "Banco Andino S.A.", Tipo: "Banco", Activo: true,
+		Ciudad: "Bogota", Contacto: "Ana", Telefono: "5550100", Email: "aliados@andino.co", SitioWeb: "https://example.com", Comision: &comision}
+	repetido := datos
+	repetido.Nombre = "fintech luz"
 	if _, err := EditarAliado(1, repetido); err == nil {
 		t.Error("Se aceptaron dos aliados con el mismo nombre")
 	}
 
-	datos := models.DatosAliadoAdmin{Nombre: "Banco Andino S.A.", Tipo: "Banco", Activo: true}
 	if _, err := EditarAliado(1, datos); err != nil {
 		t.Fatalf("No se pudo editar el aliado: %v", err)
 	}
@@ -149,5 +153,38 @@ func TestValidarFilaFicha(t *testing.T) {
 	fila := models.FilaFichaAdmin{Tipo: " Perfil ", Texto: " Score Alto "}
 	if err := validarFilaFicha("detalles", &fila); err != nil || fila.Tipo != "perfil" || fila.Texto != "Score Alto" {
 		t.Errorf("Fila valida rechazada: %v %+v", err, fila)
+	}
+}
+
+func TestPlazosYTasasDeOferta(t *testing.T) {
+	usarCrudAlianzasFalso(t, map[string]string{"GET /v1/banco/1": `{"Id":1,"Activo":true}`})
+	tasa := 0.0
+	for _, caso := range []struct {
+		familia  string
+		min, max int
+		valida   bool
+	}{
+		{"creditos", 1, 145, true}, {"creditos", 0, 0, false}, {"creditos", 1, 146, false},
+		{"ahorro", 0, 0, true}, {"ahorro", 0, 1, false}, {"creditos", 12, 6, false},
+	} {
+		datos := models.DatosOfertaAdmin{IdAliado: 1, Categoria: "Producto", Familia: caso.familia, Requisitos: "Documento", TasaMaxima: &tasa, PlazoMinimo: caso.min, PlazoMaximo: caso.max}
+		_, err := validarOferta(&datos)
+		if (err == nil) != caso.valida {
+			t.Errorf("%s %d/%d: %v", caso.familia, caso.min, caso.max, err)
+		}
+	}
+}
+
+func TestRetirarAliadoMantieneComisionNula(t *testing.T) {
+	crud := usarCrudAlianzasFalso(t, map[string]string{
+		"GET /v1/banco/2": `{"Id":2,"Activo":true,"ComisionPorcentaje":null,"Ciudad":null}`,
+		"PUT /v1/banco/2": `"OK"`,
+	})
+	if _, err := RetirarAliado(2); err != nil {
+		t.Fatal(err)
+	}
+	cuerpo := crud.enviados["PUT /v1/banco/2"]
+	if !strings.Contains(cuerpo, `"ComisionPorcentaje":null`) || !strings.Contains(cuerpo, `"Ciudad":null`) {
+		t.Fatal(cuerpo)
 	}
 }
