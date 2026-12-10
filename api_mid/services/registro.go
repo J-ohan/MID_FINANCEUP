@@ -85,12 +85,9 @@ func guardarRegistroPendiente(datos models.DatosRegistro) (map[string]interface{
 		Apellido:        datos.Apellido,
 		FechaNacimiento: fechaNacimiento,
 		VersionPolitica: strings.TrimSpace(datos.VersionPolitica),
-<<<<<<< HEAD
-=======
 		Telefono:        datos.Telefono,
 		Ciudad:          datos.Ciudad,
 		Direccion:       datos.Direccion,
->>>>>>> f9ac36d0e99fa81e060ccdf1bef5c72dd704ce02
 		ContrasenaHash:  hashClave,
 		CodigoHash:      hashCodigo,
 		FechaExpiracion: ahora.Add(minutosCodigoLogin * time.Minute),

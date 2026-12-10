@@ -677,14 +677,6 @@ func Registrar(datos models.DatosRegistro) (map[string]interface{}, error) {
 
 // errCorreoRegistrado: el correo ya es de una cuenta.
 var errCorreoRegistrado = helpers.NuevoError(http.StatusConflict, "Ya existe un usuario con ese correo")
-<<<<<<< HEAD
-
-// validarDatosRegistro revisa y limpia los datos del formulario.
-// La usan el registro (cuenta directa o pendiente) y el admin cuando crea una cuenta.
-// Devuelve el correo en minuscula y la fecha de nacimiento ya convertida.
-func validarDatosRegistro(datos *models.DatosRegistro) (string, time.Time, error) {
-
-=======
 
 // validarDatosRegistro revisa y limpia los datos del formulario.
 // La usan el registro (cuenta directa o pendiente) y el admin cuando crea una cuenta.
@@ -692,7 +684,6 @@ func validarDatosRegistro(datos *models.DatosRegistro) (string, time.Time, error
 func validarDatosRegistro(datos *models.DatosRegistro) (string, time.Time, error) {
 
 	// 1. Nombre y apellido
->>>>>>> f9ac36d0e99fa81e060ccdf1bef5c72dd704ce02
 	datos.Nombre = strings.TrimSpace(datos.Nombre)
 	datos.Apellido = strings.TrimSpace(datos.Apellido)
 
@@ -704,55 +695,6 @@ func validarDatosRegistro(datos *models.DatosRegistro) (string, time.Time, error
 	email, err := normalizarEmail(datos.Email)
 	if err != nil {
 		return "", time.Time{}, err
-<<<<<<< HEAD
-	}
-
-	if err := validarContrasena(datos.Contrasena); err != nil {
-		return "", time.Time{}, err
-	}
-
-	// La fecha de nacimiento es opcional cuando el admin crea la cuenta
-	var fechaNacimiento time.Time
-	if datos.FechaNacimiento != "" {
-		if fechaNacimiento, err = validarFechaNacimiento(datos.FechaNacimiento); err != nil {
-			return "", time.Time{}, err
-		}
-	}
-
-	return email, fechaNacimiento, nil
-}
-
-// correoLibre devuelve error 409 si el correo ya es de una cuenta.
-func correoLibre(email string) error {
-
-	_, existe, err := buscarUsuarioPorEmail(email)
-	if err != nil {
-		return err
-	}
-	if existe {
-		return errCorreoRegistrado
-	}
-
-	return nil
-}
-
-// crearCuenta valida los datos, crea el usuario, guarda su clave y le da el rol Usuario.
-// La usan el registro sin codigos por correo y el admin cuando crea una cuenta.
-// La cuenta queda con el correo confirmado.
-func crearCuenta(datos models.DatosRegistro) (models.Usuario, error) {
-
-	// 1. Validar
-	email, fechaNacimiento, err := validarDatosRegistro(&datos)
-	if err != nil {
-		return models.Usuario{}, err
-	}
-
-	// 2. El correo no debe estar registrado
-	if err := correoLibre(email); err != nil {
-		return models.Usuario{}, err
-	}
-
-=======
 	}
 
 	// 3. Contrasena
@@ -812,7 +754,6 @@ func crearCuenta(datos models.DatosRegistro) (models.Usuario, error) {
 		return models.Usuario{}, err
 	}
 
->>>>>>> f9ac36d0e99fa81e060ccdf1bef5c72dd704ce02
 	// 3. Armar el usuario (la cedula es opcional: vacia se guarda NULL)
 	nuevoUsuario := models.Usuario{
 		Nombre:          datos.Nombre,
