@@ -42,6 +42,7 @@ var rutasPublicas = map[string]bool{
 	"GET /v1/preguntas-frecuentes":  true,
 	"GET /v1/textos/educacion":      true,
 	"GET /v1/textos/alianzas":       true,
+	"GET /v1/politica/vigente":      true, // el registro la necesita antes de tener sesion
 }
 
 // Catalogos publicos (solo lectura). Con ?usuario= si piden token.

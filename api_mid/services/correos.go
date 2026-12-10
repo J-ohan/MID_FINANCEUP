@@ -48,9 +48,10 @@ func AvisarCursoNuevo(curso models.ModuloEducativo) {
 	// 3. Enviar a quien ya acepto la politica de datos vigente y confirmo su correo
 	// (a un correo sin confirmar no se le manda nada: puede estar mal escrito)
 	enviados, total := 0, 0
+	vigente := versionPoliticaVigente() // se lee una sola vez, no una por usuario
 
 	for _, usuario := range usuarios {
-		if usuario.Email == "" || !usuario.EmailVerificado || usuario.VersionPolitica != VersionPoliticaVigente {
+		if usuario.Email == "" || !usuario.EmailVerificado || usuario.VersionPolitica != vigente {
 			continue
 		}
 		total++

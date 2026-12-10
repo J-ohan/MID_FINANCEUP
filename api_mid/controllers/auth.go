@@ -115,6 +115,19 @@ func (c *AuthController) PostRegistro() {
 	helpers.Responder(&c.Controller, http.StatusCreated, resultado)
 }
 
+// GET /v1/politica/vigente  (publica)
+// Responde la version de la politica de datos que rige hoy:
+// {"version": "1.0", "fecha_vigencia": "2026-11-27", "resumen": "..."}
+func (c *AuthController) GetPoliticaVigente() {
+
+	// 1. No hay nada que leer de la peticion
+	// 2. El service la busca en la tabla auth.version_politica
+	resultado := services.DatosPoliticaVigente()
+
+	// 3. Responder
+	helpers.Responder(&c.Controller, http.StatusOK, resultado)
+}
+
 // POST /v1/registro/verificar  (codigo del registro; body: {"token_verificacion", "codigo"})
 // Con el codigo correcto se crea la cuenta y se entrega la sesion.
 func (c *AuthController) PostVerificarRegistro() {

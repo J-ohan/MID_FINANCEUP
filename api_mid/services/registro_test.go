@@ -206,7 +206,7 @@ func formularioDeRegistro(email string) models.DatosRegistro {
 		Email:           email,
 		Contrasena:      "ClaveNueva123",
 		AceptaTerminos:  true,
-		VersionPolitica: VersionPoliticaVigente,
+		VersionPolitica: versionPoliticaVigente(),
 		FechaNacimiento: "1998-04-12",
 	}
 }
@@ -224,7 +224,7 @@ func (c *crudAuthFalso) pendienteConCodigo(email string, codigo string, enviadoH
 		Email:           email,
 		Nombre:          "Laura",
 		Apellido:        "Gomez",
-		VersionPolitica: VersionPoliticaVigente,
+		VersionPolitica: versionPoliticaVigente(),
 		ContrasenaHash:  hashClave,
 		CodigoHash:      hashCodigo,
 		FechaExpiracion: ahora.Add(time.Duration(venceEn) * time.Minute),
